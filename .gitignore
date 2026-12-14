@@ -1,0 +1,42 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+*.key
+*.pfx
+secrets/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+.terraform.lock.hcl.bak
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# dbt
+target/
+dbt_packages/
+logs/
+
+# Airflow (local)
+airflow.db
+airflow-webserver.pid
+
+# DuckDB and generated data
+*.duckdb
+*.duckdb.wal
+data/generated/
+
+# Mac and editors
+.DS_Store
+.idea/
