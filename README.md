@@ -20,16 +20,24 @@ Phase 1 (KPI 01, 02, 03, 11):
 | 4–10 | CI/CD, Azure foundation, ingestion, Snowflake, dbt, Airflow, Power BI | planned |
 
 ## Build it yourself
-Follow the build book in order, step by step: accounts → your computer → GitHub repo → board + workflow → codespace → Terraform → … Every command there has really been run.
+Follow the Build book in order: accounts → GitHub repo and codespace → dev container → Terraform → CI/CD → Azure → ingestion → Snowflake → dbt → Airflow → Power BI. Steps already built are marked done in the status table.
 
 ## Repo layout
+Folders appear as the steps are built.
 ```
-.devcontainer/     the dev container (Codespaces)
-infra/bootstrap/   one-time scripts (Terraform state storage)
-infra/azure/       Terraform for Azure, all phases
-docs/              data profile, data quality rules, workflow, setup
-profiling/         source data profiling SQL
-scripts/           GitHub board scripts
+.devcontainer/       the dev container (Codespaces)                 Step 1–2
+.github/workflows/   CI/CD: terraform, lint, adf, dbt, image        Step 4 on
+infra/bootstrap/     one-time scripts (state storage, identities)   Step 3 on
+infra/azure/         Terraform for Azure; envs/ = dev, test, prod   Step 3–5
+infra/snowflake/     Terraform for Snowflake (databases, roles, …)  Step 7
+snowflake/sql/       RAW tables, COPY INTO, personal data (SQL)     Step 7
+contracts/           data contracts, one per source table           Step 6
+adf/  build/         Data Factory pipelines and their CI export     Step 6
+profiling/           DuckDB profiling of the lake files             Step 6
+s2c_dbt/             dbt project: staging, core, tests, KPI mart    Step 8
+airflow/             Airflow DAG and settings; Dockerfile at root   Step 9–10
+scripts/             GitHub board script                            Step 1
+docs/                issues log, data profile, DQ rules, setup      Step 1 on
 ```
 
 ## Cost and clean-up
