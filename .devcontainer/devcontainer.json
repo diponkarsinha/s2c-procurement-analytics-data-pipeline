@@ -1,0 +1,12 @@
+{
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "customizations": {
+    "codespaces": {
+      "repositories": {
+        "diponkarsinha/s2c-source-contract-data-systems": {
+          "permissions": { "contents": "write", "pull_requests": "write" }
+        }
+      }
+    }
+  }
+}
