@@ -14,6 +14,7 @@ secrets/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+!infra/azure/envs/*.tfvars
 crash.log
 .terraform.lock.hcl.bak
 
