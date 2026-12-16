@@ -22,8 +22,8 @@ card 'Phase 1 · Step 1 · GitHub' '**repo, codespace, safety rules, README, boa
 Build book steps (tick each one when it works):
 
 - [ ] GH·1 Create a GitHub account and hide your email
-- [ ] GH·2 Create the repo (in the browser)
-- [ ] GH·3 Open a codespace on the repo
+- [ ] GH·2 Create the repo, and let it reach the source repo
+- [ ] GH·3 Open a codespace with both repos
 - [ ] GH·4 Check your commit name and email
 - [ ] GH·5 Log gh in with your own account
 - [ ] GH·6 Add .gitignore and .gitattributes
