@@ -1,7 +1,8 @@
 # Subscription-wide guards, created once (from dev) via var.subscription_guards.
 
 locals {
-  guards = var.subscription_guards ? { on = true } : {}
+  guards     = var.subscription_guards ? { on = true } : {}
+  not_scopes = [for rg in var.policy_excluded_rgs : "${data.azurerm_subscription.current.id}/resourceGroups/${rg}"]
 }
 
 # Built-in policy: Allowed locations
@@ -10,6 +11,7 @@ resource "azurerm_subscription_policy_assignment" "allowed_locations" {
   name                 = "s2c-allowed-locations"
   subscription_id      = data.azurerm_subscription.current.id
   policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/e56962a6-4747-49cd-b67b-bf8b01975c4c"
+  not_scopes           = local.not_scopes
   parameters = jsonencode({
     listOfAllowedLocations = { value = [var.location, "global"] }
   })
@@ -21,6 +23,7 @@ resource "azurerm_subscription_policy_assignment" "rg_tag_owner" {
   name                 = "s2c-rg-tag-owner"
   subscription_id      = data.azurerm_subscription.current.id
   policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/96670d01-0a4d-4649-9c89-2d3abc0a5025"
+  not_scopes           = local.not_scopes
   parameters = jsonencode({
     tagName = { value = "owner" }
   })

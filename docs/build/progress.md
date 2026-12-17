@@ -7,7 +7,7 @@ Status values: `todo`, `in-progress`, `waiting-merge #PR`, `done YYYY-MM-DD`, `b
 |---|---|---|---|
 | P1·01 GitHub | #6 | done | PRs #1–#17 merged |
 | P1·02 Dev container | #7 | needs-you: rebuild codespace, then run the check | PR #18 merged 2026-12-17; tools still missing before rebuild |
-| P1·03 Azure + Terraform | #8 | todo | |
+| P1·03 Azure + Terraform | #8 | needs-you: terraform apply (dev) | state storage sts2ctfstate8c5r9p ready; plan dev: 4 to add, 0 change, 0 destroy |
 | P1·04 CI/CD + environments | #9 | todo | |
 | P1·05 Azure foundation | #10 | todo | |
 | P1·06 Sources + ingestion | #11 | todo | |
