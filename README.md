@@ -57,7 +57,9 @@ flowchart LR
 ```
 
 The same code runs in **dev, test and prod**; only `S2C_ENV` / `envs/<env>.tfvars` change. Pull requests
-plan every environment; a merge applies dev → test → prod, and prod waits for a reviewer.
+plan every environment. A merge runs, per environment and in order dev → test → prod: a **plan job**
+(its changes listed in the run summary, the plan file kept in the private state storage), then an **apply
+job** that applies that exact plan. Prod's apply waits for a reviewer, who reads the prod plan first.
 
 ## Status
 | Phase | What | Status |
