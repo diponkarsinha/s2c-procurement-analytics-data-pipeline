@@ -35,7 +35,7 @@ flowchart LR
     EH["Event Hubs + Capture"]
     EG["Event Grid → queue"]
     KV["Key Vault"]
-    MON["Log Analytics + alerts<br/>email, SMS"]
+    MON["Log Analytics + alerts<br/>email, app push"]
   end
   subgraph SF["Snowflake (Terraform + versioned SQL)"]
     RAW["RAW"] --> STG["STAGING"] --> CORE["CORE<br/>golden supplier, SCD2"] --> MART["MART_PHASE1..3<br/>facts + KPIs"]

@@ -1,7 +1,7 @@
-# Airflow failure alerts: email + SMS through the existing action group, no SMTP password.
+# Airflow failure alerts: email + Azure mobile app push through the existing action group, no SMTP password.
 # The DAG's on_failure_callback sends one row (dag, task, run id, error line) to Log Analytics via
 # the Logs Ingestion API (Entra ID login). A log alert splits by those columns, so every failed task
-# gives its own alert, and the email/SMS shows which task, which run and the error line.
+# gives its own alert, and the email/push shows which task, which run and the error line.
 
 resource "azurerm_log_analytics_workspace_table_custom_log" "airflow_failures" {
   name                    = "AirflowFailures_CL"
