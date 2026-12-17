@@ -16,7 +16,7 @@ Phase 1 (KPI 01, 02, 03, 11):
 |---|---|---|
 | 1 | GitHub: repo, safety rules, board | done |
 | 2 | Codespace (dev container) | done (versions pinned) |
-| 3 | Azure + Terraform base | planned |
+| 3 | Azure + Terraform base | built, waiting for first apply |
 | 4–10 | CI/CD, Azure foundation, ingestion, Snowflake, dbt, Airflow, Power BI | planned |
 
 ## Build it yourself
@@ -32,6 +32,8 @@ Follow the Build book in order: accounts → GitHub repo and codespace → dev c
 | dbt-core / dbt-snowflake | 1.12.8 / 1.12.6 | `requirements-dev.txt` |
 | sqlfluff (+ dbt templater) / ruff | 4.6.0 / 0.17.7 | `requirements-dev.txt` |
 | pre-commit / duckdb / pytest | 4.7.0 / 2.0.1 / 9.2.0 | `requirements-dev.txt` |
+| Terraform azurerm provider | 4.81.0 (`~> 4.0`) | `infra/azure/.terraform.lock.hcl` |
+| tflint azurerm ruleset | 0.33.0 | `infra/azure/.tflint.hcl` |
 
 ## Repo layout
 Folders appear as the steps are built.
