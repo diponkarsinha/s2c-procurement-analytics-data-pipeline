@@ -19,6 +19,11 @@ resource "azurerm_mssql_server" "source" {
     object_id                   = var.admin_object_id
     azuread_authentication_only = true
   }
+
+  # Holds the source data the pipelines read: deleting it must be a deliberate code change.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Lets Azure-hosted callers in (Data Factory, GitHub runners, the codespace). Tightened in Phase 3.
