@@ -17,6 +17,7 @@ x-airflow: &airflow
     AIRFLOW__API__SECRET_KEY: ${AIRFLOW_API_SECRET_KEY:?set AIRFLOW_API_SECRET_KEY in .env}
     AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET:?set AIRFLOW_JWT_SECRET in .env}
     S2C_REPO: /opt/s2c
+    S2C_API: ${S2C_API:-off} # "on" where Terraform created the mock Ariba API (run_api)
     DBT_PROFILES_DIR: /opt/s2c/dbt
     SNOWFLAKE_PRIVATE_KEY_FILE: /home/airflow/.snowflake/svc_airflow.p8
     SNOWFLAKE_DBT_KEY_FILE: /home/airflow/.snowflake/svc_dbt.p8

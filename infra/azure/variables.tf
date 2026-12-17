@@ -120,3 +120,9 @@ variable "snowflake_queue_app_object_id" {
   type        = string
   default     = ""
 }
+
+variable "run_api" {
+  description = "Create the mock Ariba requests API (Azure Functions, Flex Consumption). Billed per execution with a free grant: idle costs nothing."
+  type        = bool
+  default     = false
+}
