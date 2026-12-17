@@ -1,0 +1,26 @@
+table: sap_po_items
+owner: Procurement ops (SAP EKPO)
+file: sap/po_items/**/*.csv
+format: csv
+delimiter: ";"
+decimal: ","
+freshness: daily
+key: [EBELN, EBELP]
+columns:
+  - {name: EBELN, type: string, required: true, description: PO number}
+  - {name: EBELP, type: string, required: true, description: PO line}
+  - {name: BUKRS, type: string, required: true, allowed: ["1000", "2000", "3000", "4000", "5000"], description: company code}
+  - {name: LIFNR, type: string, required: true, description: SAP supplier number}
+  - {name: BEDAT, type: date, format: "%Y%m%d", required: true, description: PO date}
+  - {name: MATKL, type: string, required: true, description: material group}
+  - {name: TXZ01, type: string, description: line text}
+  - {name: MENGE, type: decimal, required: true, description: quantity}
+  - {name: MEINS, type: string, required: true, description: unit}
+  - {name: NETPR, type: decimal, required: true, description: net price per PEINH units}
+  - {name: PEINH, type: integer, required: true, description: price unit}
+  - {name: NETWR, type: decimal, required: true, description: net line value}
+  - {name: WAERS, type: string, required: true, allowed: [EUR, USD, GBP, CHF, CNY, INR], description: currency}
+  - {name: KOSTL, type: string, description: cost centre}
+  - {name: KONNR, type: string, description: outline agreement (contract) number}
+  - {name: LOEKZ, type: string, allowed: ["", L], description: deletion flag}
+  - {name: AEDAT, type: date, format: "%Y%m%d", required: true, description: last change date}

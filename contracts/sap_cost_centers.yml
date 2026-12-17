@@ -1,0 +1,18 @@
+table: sap_cost_centers
+owner: Finance controlling (SAP CSKS)
+file: sap/cost_centers/**/*.csv
+format: csv
+delimiter: ","
+decimal: "."
+freshness: monthly
+key: [kostl]
+columns:
+  - {name: kostl, type: string, required: true}
+  - {name: kokrs, type: string, required: true}
+  - {name: bukrs, type: string, required: true, allowed: ["1000", "2000", "3000", "4000", "5000"]}
+  - {name: cost_center_name, type: string, required: true}
+  - {name: business_unit, type: string, required: true}
+  - {name: responsible, type: string, pii: true}
+  - {name: valid_from, type: date, format: "%Y-%m-%d", required: true}
+  - {name: valid_to, type: date, format: "%Y-%m-%d", required: true}
+  - {name: updated_at, type: timestamp, required: true}

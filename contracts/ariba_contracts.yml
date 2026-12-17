@@ -1,0 +1,21 @@
+table: ariba_contracts
+owner: Contract managers (Ariba Contracts)
+file: ariba_contracts/contracts/**/*.json
+format: json
+record_path: contracts[] (supplier.*, value.*, term.* flattened; lineItems counted)
+freshness: daily
+key: [contractId]
+columns:
+  - {name: contractId, type: string, required: true}
+  - {name: supplierAribaId, type: string, required: true}
+  - {name: supplierVat, type: string, required: true, description: joins to SAP STCEG}
+  - {name: categoryId, type: string, required: true}
+  - {name: amount, type: decimal, required: true}
+  - {name: currency, type: string, required: true, allowed: [EUR, USD, GBP, CHF, CNY, INR]}
+  - {name: startDate, type: date, format: "%Y-%m-%d", required: true}
+  - {name: endDate, type: date, format: "%Y-%m-%d", required: true}
+  - {name: signedDate, type: date, format: "%Y-%m-%d"}
+  - {name: autoRenew, type: string, allowed: [Y, N, "True", "False", "true", "false"], description: "mixed styles seen in the source; staging maps them to one boolean (DQ rule ARC_AUTORENEW_STYLE, warn)"}
+  - {name: status, type: string, required: true, allowed: [Draft, Active, Expired, Terminated]}
+  - {name: isDeleted, type: boolean, required: true}
+  - {name: lineItems, type: integer, required: true}

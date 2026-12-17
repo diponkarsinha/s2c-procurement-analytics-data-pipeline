@@ -20,3 +20,20 @@ jobs:
           terraform_wrapper: false
       - run: pip install pre-commit==4.7.0
       - run: pre-commit run --all-files --show-diff-on-failure
+
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: diponkarsinha/s2c-source-contract-data-systems
+          path: source
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install duckdb==2.0.1 pyyaml==6.0.2 pytest==9.2.0
+      - name: Contracts accept the sample delivery and reject broken files
+        env:
+          SOURCE_DATA: source/data/initial
+        run: python -m pytest -q tests
