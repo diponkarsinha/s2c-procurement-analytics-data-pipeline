@@ -47,3 +47,6 @@ tfplan*
 
 # personal editor settings
 .vscode/
+
+# dbt writes an anonymous per-user id here
+dbt/.user.yml

@@ -1,7 +1,6 @@
 # Build progress
 
-Read this at the start of every session; update it when a step changes status.
-Status values: `todo`, `in-progress`, `waiting-merge #PR`, `done YYYY-MM-DD`, `broken: <error line>`, `needs-you: <what>`.
+One row per build step, with the line of real output that proved it done.
 
 | Step | Card | Status | Proof (one line of real output) |
 |---|---|---|---|

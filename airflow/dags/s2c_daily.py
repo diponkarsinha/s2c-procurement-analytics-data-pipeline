@@ -5,7 +5,8 @@ files ride in a normal delivery; on other days the task finds no workbook and do
 dbt build (tests write AUDIT.DQ_RESULTS) → check DQ results → ADF archive.
 
 Idempotent end to end: ADF overwrites raw/, COPY INTO keeps only the newest load of each file, dbt MERGEs by key,
-the watermark only moves after a successful copy. Re-running a day is safe.
+the watermark only moves after a successful copy. Re-running a day is safe for files; the SQL copy is a watermark
+copy, so a re-run copies what is newer than the watermark, not that day's rows again.
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ default_args = {
     "owner": "s2c",
     "retries": 2,
     "retry_delay": timedelta(minutes=5),
-    "on_failure_callback": notify_failure,  # after the last retry: email + SMS via Azure Monitor
+    "on_failure_callback": notify_failure,  # after the last retry: email + app push via Azure Monitor
 }
 
 adf = {
