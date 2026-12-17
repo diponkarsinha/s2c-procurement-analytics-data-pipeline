@@ -108,3 +108,15 @@ variable "alert_sms_number" {
   default     = ""
   sensitive   = true
 }
+
+variable "run_eventhub" {
+  description = "Create the Event Hubs namespace (Standard, 1 TU, Capture) for a risk stream test. Billed by the hour: switch off after the test."
+  type        = bool
+  default     = false
+}
+
+variable "snowflake_queue_app_object_id" {
+  description = "Object id of Snowflake's notification-integration app (Snowpipe reads the risk queue). Empty until consented."
+  type        = string
+  default     = ""
+}
