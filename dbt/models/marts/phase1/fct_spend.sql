@@ -3,12 +3,18 @@
         materialized='incremental',
         unique_key='po_line_key',
         incremental_strategy='merge',
-        on_schema_change='fail'
+        on_schema_change='fail',
+        post_hook=[
+            "delete from {{ this }} where po_line_key in (select po_line_key from {{ ref('int_po_lines__checked') }} where dq_error_rule is not null)"
+        ]
     )
 }}
 -- depends_on: {{ ref('stg_sap__fx_rates') }}
 -- depends_on: {{ ref('stg_ariba__contracts') }}
 -- Spend fact: one row per PO line (grain = po_line_key). Idempotent MERGE by key.
+-- The MERGE only upserts, so a line already here that later breaks an error rule (a re-delivery with a
+-- bad value) would stay. The post-hook deletes every line that is now quarantined; the build role sees
+-- all rows through the region policy, so none is missed. Test: fct_spend_has_no_quarantined_lines.
 -- Incremental: lines loaded since the last run, plus lines whose EUR value used a carried-forward
 -- rate (the real rate may have arrived since: late data is reprocessed, not frozen).
 -- Tuning (docs/performance_phase2.md): both watermarks are read once, before the MERGE, and passed

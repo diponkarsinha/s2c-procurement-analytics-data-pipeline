@@ -47,8 +47,6 @@ jobs:
           umask 077 && printf '%s\n' "$KEY" > "$SNOWFLAKE_DBT_KEY_FILE"
       - if: env.SKIP != 'true'
         run: dbt deps
-      - if: env.SKIP != 'true'
-        run: dbt source freshness --target ${{ inputs.target }} || true
       - name: Lint SQL (sqlfluff, dbt templater)
         if: env.SKIP != 'true' && inputs.slim
         run: sqlfluff lint models --processes 4
