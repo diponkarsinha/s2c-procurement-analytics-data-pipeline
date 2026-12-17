@@ -2,7 +2,7 @@
 # procedure, RISK_CURRENT) are versioned SQL in snowflake/sql/04_risk_stream.sql; here only the
 # account-level pieces: a schema, the notification integration and the privileges.
 
-# Environments with the stream. Prod is added when Phase 3 is promoted (prod changes need approval).
+# Environments with the stream (dev, test, prod since 2026-12-17).
 locals {
   stream_envs = { for env, e in local.envs : env => e if contains(var.stream_envs, env) }
 }
