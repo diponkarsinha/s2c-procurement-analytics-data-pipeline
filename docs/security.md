@@ -21,3 +21,21 @@ Trade-off: the team that builds the data also controls who sees it. In a bigger 
 ## Two layers for regions
 
 Snowflake row access protects every tool that connects with a regional role. Power BI connects with one role (REPORTER), so Power BI adds its own row-level security by `USERPRINCIPALNAME()` (see `docs/powerbi_spec.md`, section 14). Both layers read the same company → region list (`MART_PHASE1.DIM_COMPANY`).
+
+## Lake network (Phase 3)
+Two switches per environment in `infra/azure/envs/{env}.tfvars` (`infra/azure/network.tf`):
+
+| Switch | What it does | Cost | Where on |
+|---|---|---|---|
+| `lake_private_endpoint` | private endpoint (`blob`) in `vnet-s2c-{env}`, private DNS zone `privatelink.blob.core.windows.net` | about 7 EUR a month per endpoint | dev |
+| `lake_firewall` | default **Deny**; allowed: trusted Azure services with their identities (ADF, Event Grid, Event Hubs Capture), this environment's Data Factory as a resource instance rule, Snowflake's VNet subnets, `LAKE_ALLOWED_IPS` | free | after `SNOWFLAKE_SUBNET_IDS` is set |
+
+- **Snowflake** is in the same Azure region as the lake, and Azure ignores IP rules for same-region
+  traffic, so Snowflake is allowed by its subnet IDs (`SYSTEM$GET_SNOWFLAKE_PLATFORM_INFO()`, bootstrap step 8).
+- **Writers outside Azure** open a rule for their own IP and close it after:
+  `scripts/lake_firewall.sh open dev` … `scripts/lake_firewall.sh close dev` (Airflow in the codespace,
+  the source repo's delivery runner when its variable `LAKE_FIREWALL` is `on`).
+- **Terraform** manages the lake through Azure Resource Manager only (`data_plane_available = false`),
+  so the firewall never blocks a plan or an apply.
+- **Check**: from an IP that is not allowed, `az storage blob list --account-name sts2c<env> -c raw --auth-mode login`
+  fails with `AuthorizationFailure`; ADF ingest and `COPY INTO` still succeed.

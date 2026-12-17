@@ -132,3 +132,38 @@ variable "run_api" {
   type        = bool
   default     = false
 }
+
+variable "lake_private_endpoint" {
+  description = "Create a private endpoint for the lake in a small VNet. Billed by the hour (about 7 EUR a month per sub-resource)."
+  type        = bool
+  default     = false
+}
+
+variable "lake_private_endpoint_services" {
+  description = "Lake sub-resources that get a private endpoint (blob, dfs, queue). Each one is billed separately."
+  type        = list(string)
+  default     = ["blob"]
+  validation {
+    condition     = alltrue([for s in var.lake_private_endpoint_services : contains(["blob", "dfs", "queue"], s)])
+    error_message = "Allowed: blob, dfs, queue."
+  }
+}
+
+variable "lake_firewall" {
+  description = "Deny public access to the lake except trusted Azure services, Snowflake's subnets and lake_allowed_ips."
+  type        = bool
+  default     = false
+}
+
+variable "lake_allowed_ips" {
+  description = "Public IPs (no CIDR smaller than /30) allowed through the lake firewall, e.g. the owner's. From the GitHub secret LAKE_ALLOWED_IPS (JSON list), never in a tfvars file."
+  type        = list(string)
+  default     = []
+  sensitive   = true
+}
+
+variable "snowflake_subnet_ids" {
+  description = "Snowflake's Azure VNet subnet IDs from SYSTEM$GET_SNOWFLAKE_PLATFORM_INFO() (bootstrap step 8). From the GitHub variable SNOWFLAKE_SUBNET_IDS (JSON list)."
+  type        = list(string)
+  default     = []
+}
