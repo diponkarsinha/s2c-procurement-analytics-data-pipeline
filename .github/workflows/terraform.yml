@@ -1,0 +1,74 @@
+name: terraform
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ["infra/azure/**", ".github/workflows/terraform*.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    # Runs on every pull request: it is the required check on main.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+      TF_IN_AUTOMATION: "true"
+    defaults:
+      run:
+        working-directory: infra/azure
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: Format
+        run: terraform fmt -check -recursive
+      - name: Validate
+        run: terraform init -backend=false -input=false && terraform validate
+      - name: Lint
+        run: tflint --init && tflint --var-file=envs/dev.tfvars --var alert_email=lint@example.com
+      - name: Plan dev, test and prod (no lock, nothing applied)
+        run: |
+          for E in dev test prod; do
+            echo "::group::plan $E"
+            terraform init -reconfigure -input=false -backend-config=envs/backend.hcl -backend-config="key=azure-$E.tfstate"
+            terraform plan -input=false -lock=false -var-file="envs/$E.tfvars"
+            echo "::endgroup::"
+          done
+
+  apply-dev:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/terraform-apply.yml
+    with:
+      env: dev
+    secrets: inherit
+
+  apply-test:
+    needs: apply-dev
+    uses: ./.github/workflows/terraform-apply.yml
+    with:
+      env: test
+    secrets: inherit
+
+  apply-prod:
+    needs: apply-test
+    uses: ./.github/workflows/terraform-apply.yml
+    with:
+      env: prod
+    secrets: inherit
