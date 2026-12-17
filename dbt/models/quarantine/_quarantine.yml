@@ -1,0 +1,20 @@
+version: 2
+models:
+  - name: po_lines_quarantine
+    description: PO lines that break an error rule (rule_id, reason). They are not in fct_spend.
+    columns:
+      - name: po_line_key
+        data_tests: [unique, not_null]
+      - name: rule_id
+        data_tests:
+          - accepted_values:
+              arguments: {values: [POI_SUPPLIER_EXISTS, POI_QTY_POSITIVE, POI_FX_AVAILABLE]}
+  - name: contracts_quarantine
+    description: Ariba contracts that break an error rule (rule_id, reason). They are not in dim_contract.
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+      - name: rule_id
+        data_tests:
+          - accepted_values:
+              arguments: {values: [ARC_DATES_ORDER, ARC_CATEGORY_EXISTS]}

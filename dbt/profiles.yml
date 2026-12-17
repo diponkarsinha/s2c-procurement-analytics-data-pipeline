@@ -1,0 +1,28 @@
+# No secrets here: account and key path come from the environment
+# (local: ~/.snowflake/s2c.env; CI and Airflow: secrets). One target per environment.
+s2c:
+  target: dev
+  outputs:
+    dev: &base
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: SVC_DBT
+      # The connector does not expand "~", so the default is built from HOME.
+      private_key_path: "{{ env_var('SNOWFLAKE_DBT_KEY_FILE', env_var('HOME') ~ '/.snowflake/svc_dbt.p8') }}"
+      role: TRANSFORMER_DEV
+      warehouse: WH_S2C_XS
+      database: S2C_DEV
+      schema: staging
+      threads: 4
+      query_tag: dbt-s2c-dev
+      reuse_connections: true
+    test:
+      <<: *base
+      role: TRANSFORMER_TEST
+      database: S2C_TEST
+      query_tag: dbt-s2c-test
+    prod:
+      <<: *base
+      role: TRANSFORMER_PROD
+      database: S2C
+      query_tag: dbt-s2c-prod

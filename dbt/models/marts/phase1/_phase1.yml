@@ -1,0 +1,114 @@
+version: 2
+
+models:
+  - name: fct_spend
+    description: Spend fact, one row per PO line (excludes quarantined lines). KPI definitions in docs/kpi_definitions.md.
+    columns:
+      - name: po_line_key
+        data_tests: [unique, not_null]
+      - name: supplier_key
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_supplier'), field: supplier_key}
+      - name: category_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_category'), field: category_id}
+      - name: cost_center_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_cost_center'), field: cost_center_id}
+      - name: contract_id
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_contract'), field: contract_id}
+      - name: net_value_eur
+        data_tests: [not_null]
+      - name: order_date
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_date'), field: date_day}
+
+  - name: fct_invoice_match
+    columns:
+      - name: po_line_key
+        data_tests: [unique, not_null]
+      - name: match_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [MATCHED, PO_NOT_FOUND, REVERSED, CURRENCY_MISMATCH, AMOUNT_MISMATCH, NOT_RECEIVED, QTY_OVER_RECEIPT]
+
+  - name: kpi_01_spend_under_contract
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [order_month, company_code]}
+    columns:
+      - name: spend_under_contract_pct
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: kpi_02_maverick_spend
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [order_month, company_code]}
+    columns:
+      - name: maverick_spend_pct
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: kpi_03_price_variance
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [order_month, company_code]}
+
+  - name: kpi_11_po_invoice_match
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [invoice_month, company_code]}
+    columns:
+      - name: match_rate_pct
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments: {min_value: 0, max_value: 1}
+
+  - name: rpt_dim_supplier
+    description: Reporting view of dim_supplier without bank details (alias DIM_SUPPLIER in MART_PHASE1).
+    columns:
+      - name: supplier_key
+        data_tests: [unique, not_null]
+  - name: rpt_dim_date
+    description: Reporting view of dim_date (alias DIM_DATE).
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: kpi_01_counts_only_valid_contract_spend
+    description: Contract spend / total spend, deleted lines excluded.
+    model: kpi_01_spend_under_contract
+    given:
+      - input: ref('fct_spend')
+        rows:
+          - {order_month: 2026-01-01, company_code: "1000", net_value_eur: 100, is_on_valid_contract: true, is_deleted: false}
+          - {order_month: 2026-01-01, company_code: "1000", net_value_eur: 300, is_on_valid_contract: false, is_deleted: false}
+          - {order_month: 2026-01-01, company_code: "1000", net_value_eur: 999, is_on_valid_contract: true, is_deleted: true}
+    expect:
+      rows:
+        - {order_month: 2026-01-01, company_code: "1000", total_spend_eur: 400, contract_spend_eur: 100, spend_under_contract_pct: 0.25}
+
+  - name: kpi_11_match_rate
+    model: kpi_11_po_invoice_match
+    given:
+      - input: ref('fct_invoice_match')
+        rows:
+          - {invoice_month: 2026-02-01, company_code: "2000", match_status: MATCHED}
+          - {invoice_month: 2026-02-01, company_code: "2000", match_status: AMOUNT_MISMATCH}
+          - {invoice_month: 2026-02-01, company_code: "2000", match_status: MATCHED}
+          - {invoice_month: 2026-02-01, company_code: "2000", match_status: NOT_RECEIVED}
+    expect:
+      rows:
+        - {invoice_month: 2026-02-01, company_code: "2000", invoiced_po_lines: 4, matched_lines: 2, match_rate_pct: 0.5,
+           amount_mismatch_lines: 1, qty_over_receipt_lines: 0, not_received_lines: 1}

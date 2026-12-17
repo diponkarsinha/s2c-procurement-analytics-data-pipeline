@@ -1,0 +1,56 @@
+name: s2c
+version: "1.0.0"
+config-version: 2
+profile: s2c
+require-dbt-version: [">=1.12.0", "<2.0.0"]
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+analysis-paths: ["analyses"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Business rules in one place (documented in docs/dq_rules_phase1.md and docs/kpi_definitions.md).
+  netwr_tolerance: 0.05          # POI_NETWR_CALC
+  invoice_match_tolerance: 0.02  # KPI 11: invoice amount within 2 % of PO value
+  reporting_currency: EUR
+
+models:
+  s2c:
+    +persist_docs: {relation: true, columns: true}
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    core:
+      +schema: core
+      +materialized: table
+    quarantine:
+      +schema: quarantine
+      +materialized: table
+    marts:
+      phase1:
+        +schema: mart_phase1
+        +materialized: table
+        +grants:
+          select: ["REPORTER_{{ target.name | upper }}"]
+        # dbt grants SELECT on each model but never USAGE on its schema; without USAGE the
+        # SELECT is useless. Re-granting is a no-op, so the hook is safe on every run.
+        +post-hook:
+          - "grant usage on schema {{ this.database }}.{{ this.schema }} to role REPORTER_{{ target.name | upper }}"
+
+snapshots:
+  s2c:
+    +target_schema: snapshots
+
+data_tests:
+  s2c:
+    +store_failures: true
+    +schema: dq_failures
+
+on-run-end:
+  - "{{ log_dq_results(results) }}"

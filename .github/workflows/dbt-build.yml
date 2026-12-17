@@ -1,0 +1,50 @@
+name: dbt-build
+
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.target }}
+    concurrency:
+      group: dbt-${{ inputs.target }}
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: dbt
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
+      SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      SNOWFLAKE_DBT_KEY_FILE: /tmp/svc_dbt.p8
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install dbt-core==1.12.8 dbt-snowflake==1.12.6
+      - name: Write the dbt key (from a secret, file only, never printed)
+        env:
+          KEY: ${{ secrets.SNOWFLAKE_DBT_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$SNOWFLAKE_ACCOUNT" ]; then
+            echo "::warning::Snowflake secrets not set yet; skipping dbt."
+            echo "SKIP=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          umask 077 && printf '%s\n' "$KEY" > "$SNOWFLAKE_DBT_KEY_FILE"
+      - if: env.SKIP != 'true'
+        run: dbt deps
+      - if: env.SKIP != 'true'
+        run: dbt source freshness --target ${{ inputs.target }} || true
+      - if: env.SKIP != 'true'
+        run: dbt build --target ${{ inputs.target }}
+      - if: always() && env.SKIP != 'true'
+        run: rm -f "$SNOWFLAKE_DBT_KEY_FILE"

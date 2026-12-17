@@ -1,0 +1,141 @@
+version: 2
+
+models:
+  - name: stg_sap__po_items
+    description: SAP PO lines, typed, latest version per line.
+    columns:
+      - name: po_line_key
+        data_tests: [unique, not_null]
+      - name: order_date
+        data_tests:
+          - not_null
+      - name: currency
+        data_tests:
+          - accepted_values:
+              arguments: {values: [EUR, USD, GBP, CHF, CNY, INR]}
+      - name: net_value
+        data_tests:
+          - not_null
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: poi_netwr_calc
+          arguments:
+            expression: "abs(net_value - quantity * net_price / nullif(price_unit, 0)) <= {{ var('netwr_tolerance') }}"
+          config:
+            severity: warn
+            meta: {rule_id: POI_NETWR_CALC, reason: "NETWR differs from MENGE x NETPR / PEINH"}
+      - dbt_utils.expression_is_true:
+          name: poi_qty_positive
+          arguments:
+            expression: "quantity > 0"
+          config:
+            severity: warn
+            meta: {rule_id: POI_QTY_POSITIVE, reason: "zero or negative order quantity; PO line quarantined"}
+
+  - name: stg_sap__invoices
+    columns:
+      - name: invoice_line_key
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests:
+          - relationships:
+              name: inv_supplier_exists
+              arguments: {to: ref('stg_sap__suppliers'), field: supplier_id}
+              config:
+                severity: error
+                meta: {rule_id: INV_SUPPLIER_EXISTS, reason: "invoice supplier not in SAP supplier master"}
+      - name: po_line_key
+        data_tests:
+          - relationships:
+              name: inv_po_exists
+              arguments: {to: ref('stg_sap__po_items'), field: po_line_key}
+              config:
+                severity: warn
+                meta: {rule_id: INV_PO_EXISTS, reason: "invoice references a PO line not (yet) delivered"}
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: inv_posting_after_doc
+          arguments:
+            expression: "posting_date >= document_date"
+          config:
+            severity: warn
+            meta: {rule_id: INV_POSTING_AFTER_DOC, reason: "posting date before document date"}
+
+  - name: stg_sap__suppliers
+    columns:
+      - name: supplier_id
+        data_tests: [unique, not_null]
+      - name: vat_number
+        data_tests:
+          - not_null:
+              name: sup_vat_present
+              config:
+                severity: error
+                meta: {rule_id: SUP_VAT_PRESENT, reason: "golden supplier record needs a VAT number"}
+      - name: iban
+        config:
+          meta: {pii: true}
+
+  - name: stg_sap__fx_rates
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [rate_month, currency]}
+    columns:
+      - name: rate
+        data_tests:
+          - dbt_utils.expression_is_true:
+              name: fx_rate_positive
+              arguments: {expression: "> 0"}
+              config:
+                severity: error
+                meta: {rule_id: FX_RATE_POSITIVE, reason: "zero or negative FX rate"}
+
+  - name: stg_sap__cost_centers
+    columns:
+      - name: cost_center_id
+        data_tests: [unique, not_null]
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: cc_valid_range
+          arguments: {expression: "valid_from <= valid_to"}
+          config:
+            severity: error
+            meta: {rule_id: CC_VALID_RANGE, reason: "valid_from after valid_to"}
+
+  - name: stg_ref__categories
+    columns:
+      - name: category_id
+        data_tests: [unique, not_null]
+
+  - name: stg_ariba__contracts
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+      - name: category_id
+        data_tests:
+          - relationships:
+              name: arc_category_exists
+              arguments: {to: ref('stg_ref__categories'), field: category_id}
+              config:
+                severity: warn
+                meta: {rule_id: ARC_CATEGORY_EXISTS, reason: "contract category not in the taxonomy; contract quarantined"}
+      - name: has_nonstandard_auto_renew
+        data_tests:
+          - accepted_values:
+              name: arc_autorenew_style
+              arguments: {values: [false]}
+              config:
+                severity: warn
+                meta: {rule_id: ARC_AUTORENEW_STYLE, reason: "autoRenew sent as true/false instead of Y/N (normalised)"}
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: arc_dates_order
+          arguments: {expression: "end_date >= start_date"}
+          config:
+            severity: warn
+            meta: {rule_id: ARC_DATES_ORDER, reason: "contract ends before it starts; contract quarantined"}
+
+  - name: stg_sql__goods_receipts
+    columns:
+      - name: receipt_line_key
+        data_tests: [unique, not_null]
