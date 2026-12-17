@@ -1,0 +1,29 @@
+version: 2
+
+# The Power BI report (docs/powerbi_spec.md). Exposures put the pages in the dbt lineage, so
+# `dbt ls -s +exposure:powerbi_contract_compliance` lists everything a page depends on.
+exposures:
+  - name: powerbi_spend_overview
+    label: Page 1 Spend overview
+    type: dashboard
+    maturity: low
+    owner: {name: Diponkar Sinha}
+    depends_on: [ref('fct_spend'), ref('rpt_dim_date'), ref('rpt_dim_supplier'), ref('rpt_dim_category'), ref('rpt_dim_cost_center')]
+  - name: powerbi_contract_compliance
+    label: Page 2 Contract compliance (KPI 01, 02)
+    type: dashboard
+    maturity: low
+    owner: {name: Diponkar Sinha}
+    depends_on: [ref('fct_spend'), ref('rpt_dim_date'), ref('rpt_dim_supplier'), ref('rpt_dim_category')]
+  - name: powerbi_price_variance
+    label: Page 3 Price variance (KPI 03)
+    type: dashboard
+    maturity: low
+    owner: {name: Diponkar Sinha}
+    depends_on: [ref('fct_spend'), ref('rpt_dim_date'), ref('rpt_dim_supplier'), ref('rpt_dim_contract')]
+  - name: powerbi_data_quality
+    label: Page 4 Data quality and PO-invoice match (KPI 11)
+    type: dashboard
+    maturity: low
+    owner: {name: Diponkar Sinha}
+    depends_on: [ref('fct_invoice_match'), ref('rpt_dq_results'), ref('rpt_po_lines_quarantine'), ref('rpt_dim_date')]

@@ -5,7 +5,7 @@ with invoices as (
         count(*)                                   as invoice_lines,
         sum(amount)                                as invoiced_amount,
         sum(iff(is_credit_note, 0, quantity))      as invoiced_quantity,
-        any_value(currency)                        as invoice_currency,
+        min(currency)                              as invoice_currency,  -- deterministic, unlike any_value
         boolor_agg(is_reversed)                    as has_reversal,
         min(posting_date)                          as first_posting_date
     from {{ ref('stg_sap__invoices') }}

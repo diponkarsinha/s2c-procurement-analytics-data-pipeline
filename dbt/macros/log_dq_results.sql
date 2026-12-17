@@ -19,12 +19,6 @@
       ) -%}
     {%- endfor -%}
     {%- if rows -%}
-      {%- do run_query(
-        "create table if not exists " ~ target.database ~ ".audit.dq_results (
-            run_id varchar, test_name varchar, rule_id varchar, severity varchar, status varchar,
-            failed_rows number, reason varchar, failures_table varchar,
-            target varchar, checked_at timestamp_ltz)"
-      ) -%}
       {%- set merge_sql -%}
         merge into {{ target.database }}.audit.dq_results t
         using (
@@ -42,5 +36,18 @@
       {%- do run_query(merge_sql) -%}
       {{ log("dq_results: " ~ rows | length ~ " test results written to " ~ target.database ~ ".AUDIT.DQ_RESULTS", info=true) }}
     {%- endif -%}
+  {%- endif -%}
+{% endmacro %}
+
+{#- Run at the start of every dbt run, so MART_PHASE1.DQ_RESULTS (a view on this table) can be
+    built on the very first run, before any test has written a result. -#}
+{% macro create_dq_results_table() %}
+  {%- if execute -%}
+    {%- do run_query(
+        "create table if not exists " ~ target.database ~ ".audit.dq_results (
+            run_id varchar, test_name varchar, rule_id varchar, severity varchar, status varchar,
+            failed_rows number, reason varchar, failures_table varchar,
+            target varchar, checked_at timestamp_ltz)"
+    ) -%}
   {%- endif -%}
 {% endmacro %}
