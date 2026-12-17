@@ -38,6 +38,18 @@ resource "azurerm_mssql_firewall_rule" "azure_services" {
   end_ip_address   = "0.0.0.0"
 }
 
+# GitHub-hosted runners do not always run on Azure IPs, so AllowAzureServices is not enough.
+# The delivery workflow adds a rule for its own IP and always deletes it at the end.
+# Built-in role (Terraform's identity may assign roles, not define custom ones), scoped to this one server:
+# it manages server settings such as firewall rules, but gives no access to the data.
+resource "azurerm_role_assignment" "ingest_sql_firewall" {
+  count                = var.create_sql_source && var.ingest_principal_id != "" ? 1 : 0
+  scope                = azurerm_mssql_server.source[0].id
+  role_definition_name = "SQL Server Contributor"
+  principal_id         = var.ingest_principal_id
+  principal_type       = "ServicePrincipal"
+}
+
 # azurerm has no free-offer setting, so the database is created with azapi
 # (Microsoft.Sql/servers/databases@2025-01-01, useFreeLimit + freeLimitExhaustionBehavior).
 resource "azapi_resource" "source_db" {

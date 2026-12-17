@@ -84,6 +84,12 @@ variable "sql_location" {
   default     = "swedencentral"
 }
 
+variable "ingest_principal_id" {
+  description = "Object id of the source repo's delivery identity (gh-s2c-ingest). It opens a firewall rule for its runner IP on the mock source server, then removes it."
+  type        = string
+  default     = ""
+}
+
 variable "airflow_principal_id" {
   description = "Object id of the identity Airflow runs as in Azure (managed identity on Container Instances). Empty in the codespace."
   type        = string
