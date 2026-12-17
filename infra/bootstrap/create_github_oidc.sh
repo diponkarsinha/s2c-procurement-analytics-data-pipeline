@@ -4,6 +4,10 @@
 set -euo pipefail
 
 REPO="diponkarsinha/s2c-procurement-analytics-data-pipeline"
+# GitHub sends the subject with immutable IDs: repo:<owner>@<owner_id>/<name>@<repo_id>:<context>
+OWNER_ID=$(gh api "repos/$REPO" -q .owner.id)
+REPO_ID=$(gh api "repos/$REPO" -q .id)
+SUBJECT_PREFIX="repo:${REPO%%/*}@${OWNER_ID}/${REPO##*/}@${REPO_ID}"
 APP_NAME="gh-s2c-terraform"
 SUB_ID=$(az account show --query id -o tsv)
 SCOPE="/subscriptions/$SUB_ID"
@@ -18,11 +22,16 @@ SP_ID=$(az ad sp show --id "$APP_ID" --query id -o tsv 2>/dev/null || az ad sp c
 # One federated credential per GitHub context that may log in.
 for SUBJECT in "pull_request" "environment:dev" "environment:test" "environment:prod"; do
   NAME="gh-${SUBJECT//[:]/-}"
-  if ! az ad app federated-credential list --id "$APP_ID" --query "[?name=='$NAME'].name" -o tsv | grep -q .; then
+  CURRENT=$(az ad app federated-credential list --id "$APP_ID" --query "[?name=='$NAME'].subject | [0]" -o tsv)
+  if [ -n "$CURRENT" ] && [ "$CURRENT" != "$SUBJECT_PREFIX:$SUBJECT" ]; then
+    az ad app federated-credential delete --id "$APP_ID" --federated-credential-id "$NAME" -o none
+    CURRENT=""
+  fi
+  if [ -z "$CURRENT" ]; then
     az ad app federated-credential create --id "$APP_ID" --parameters "{
       \"name\": \"$NAME\",
       \"issuer\": \"https://token.actions.githubusercontent.com\",
-      \"subject\": \"repo:$REPO:$SUBJECT\",
+      \"subject\": \"$SUBJECT_PREFIX:$SUBJECT\",
       \"audiences\": [\"api://AzureADTokenExchange\"]
     }" -o none
   fi
