@@ -1,0 +1,161 @@
+name: snowflake-terraform
+
+# Terraform for the Snowflake account (infra/snowflake): databases for dev/test/prod, warehouse, roles,
+# service users, integrations. One account and one state (snowflake.tfstate) hold all three
+# environments, so every apply touches prod objects: it always waits for the prod reviewer.
+#   pull request   fmt, validate, plan (nothing applied)
+#   merge to main  plan (environment prod-plan, changes listed in the run summary, plan file kept in the
+#                  private state storage) → apply that exact plan (environment prod, reviewer approves)
+
+on:
+  pull_request:
+    paths: ["infra/snowflake/**", ".github/workflows/snowflake-terraform.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/snowflake/**", ".github/workflows/snowflake-terraform.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARM_USE_OIDC: "true" # state backend in Azure, Entra ID auth
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }} # orgname-accountname, split below
+  TF_VAR_snowflake_private_key: ${{ secrets.SNOWFLAKE_TERRAFORM_PRIVATE_KEY }}
+  TF_VAR_azure_tenant_id: ${{ vars.AZURE_TENANT_ID }}
+  TF_VAR_public_keys: ${{ vars.SNOWFLAKE_PUBLIC_KEYS }} # public keys of SVC_DBT and SVC_AIRFLOW (JSON map)
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'pull_request' && '' || 'prod-plan' }}
+    concurrency:
+      group: terraform-snowflake
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+      blob: ${{ steps.plan.outputs.blob }}
+    defaults:
+      run:
+        working-directory: infra/snowflake
+        shell: bash # = bash -eo pipefail
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check the Snowflake secrets and mask the account parts
+        run: |
+          if [ -z "$TF_VAR_snowflake_private_key" ] || [ -z "$SNOWFLAKE_ACCOUNT" ] || [ -z "$TF_VAR_public_keys" ]; then
+            echo "::error::SNOWFLAKE_TERRAFORM_PRIVATE_KEY, SNOWFLAKE_ACCOUNT or SNOWFLAKE_PUBLIC_KEYS is not set"
+            exit 1
+          fi
+          ORG="${SNOWFLAKE_ACCOUNT%%-*}"; ACC="${SNOWFLAKE_ACCOUNT#*-}"
+          echo "::add-mask::$ORG"; echo "::add-mask::$ACC"
+          echo "::add-mask::${ARM_SUBSCRIPTION_ID^^}"; echo "::add-mask::${ARM_SUBSCRIPTION_ID,,}"
+          { echo "TF_VAR_snowflake_organization=$ORG"; echo "TF_VAR_snowflake_account=$ACC"; } >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Format
+        run: terraform fmt -check -recursive
+      - name: Init
+        run: terraform init -input=false -backend-config=../azure/envs/backend.hcl -backend-config="key=snowflake.tfstate"
+      - name: Validate
+        run: terraform validate
+      - name: Plan
+        id: plan
+        run: |
+          set +e
+          terraform plan -input=false -lock=${{ github.event_name == 'pull_request' && 'false' || 'true' }} \
+            -detailed-exitcode -out=tfplan > plan.log 2>&1
+          code=$?
+          set -e
+          sed -E 's/\[id=[^]]*\]/[id=hidden]/g' plan.log
+          [ "$code" -eq 1 ] && exit 1
+          echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "blob=plans/snowflake-${{ github.run_id }}-${{ github.run_attempt }}.tfplan" >> "$GITHUB_OUTPUT"
+      - name: Summary for the reviewer
+        run: |
+          {
+            echo "### Terraform plan: Snowflake"
+            terraform show -json tfplan | jq -r '
+              [.resource_changes[] | select(.change.actions != ["no-op"])] as $c
+              | if ($c | length) == 0 then "No changes."
+                else ($c[] | "- `\(.change.actions | join("/"))` \(.address)") end'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Log in to Azure (OIDC) to store the plan
+        if: github.event_name != 'pull_request' && steps.plan.outputs.changes == 'true'
+        uses: azure/login@v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      # The plan file holds the private key in plain text: private state storage only, never an artifact.
+      - name: Store the plan in the state storage
+        if: github.event_name != 'pull_request' && steps.plan.outputs.changes == 'true'
+        env:
+          PLAN_BLOB: ${{ steps.plan.outputs.blob }}
+        run: |
+          SA=$(sed -nE 's/^storage_account_name *= *"(.*)"/\1/p' ../azure/envs/backend.hcl)
+          az storage blob upload --auth-mode login --account-name "$SA" --container-name tfstate \
+            --name "$PLAN_BLOB" --file tfplan --overwrite -o none --only-show-errors
+          echo "plan stored"
+
+  apply:
+    needs: plan
+    if: github.event_name != 'pull_request' && needs.plan.outputs.changes == 'true'
+    runs-on: ubuntu-latest
+    environment: prod
+    concurrency:
+      group: terraform-snowflake
+      cancel-in-progress: false
+    permissions:
+      id-token: write
+      contents: read
+    defaults:
+      run:
+        working-directory: infra/snowflake
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Mask the account parts
+        run: |
+          ORG="${SNOWFLAKE_ACCOUNT%%-*}"; ACC="${SNOWFLAKE_ACCOUNT#*-}"
+          echo "::add-mask::$ORG"; echo "::add-mask::$ACC"
+          echo "::add-mask::${ARM_SUBSCRIPTION_ID^^}"; echo "::add-mask::${ARM_SUBSCRIPTION_ID,,}"
+          { echo "TF_VAR_snowflake_organization=$ORG"; echo "TF_VAR_snowflake_account=$ACC"; } >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Init
+        run: terraform init -input=false -backend-config=../azure/envs/backend.hcl -backend-config="key=snowflake.tfstate"
+      - name: Log in to Azure (OIDC) to fetch the plan
+        uses: azure/login@v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Fetch the reviewed plan
+        env:
+          PLAN_BLOB: ${{ needs.plan.outputs.blob }}
+        run: |
+          SA=$(sed -nE 's/^storage_account_name *= *"(.*)"/\1/p' ../azure/envs/backend.hcl)
+          az storage blob download --auth-mode login --account-name "$SA" --container-name tfstate \
+            --name "$PLAN_BLOB" --file tfplan -o none --only-show-errors
+      - name: Apply the reviewed plan
+        run: terraform apply -input=false tfplan | sed -E 's/\[id=[^]]*\]/[id=hidden]/g'
+      - name: Remove the stored plan
+        if: always()
+        env:
+          PLAN_BLOB: ${{ needs.plan.outputs.blob }}
+        run: |
+          SA=$(sed -nE 's/^storage_account_name *= *"(.*)"/\1/p' ../azure/envs/backend.hcl)
+          az storage blob delete --auth-mode login --account-name "$SA" --container-name tfstate \
+            --name "$PLAN_BLOB" -o none --only-show-errors || echo "::warning::stored plan not removed"
