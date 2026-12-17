@@ -10,3 +10,14 @@ resource "azurerm_role_assignment" "snowflake_iceberg_writer" {
   principal_id         = var.snowflake_app_object_id
   principal_type       = "ServicePrincipal"
 }
+
+# Snowflake asks for a user delegation key before it writes; Azure issues that key only at the
+# storage-account scope, so the container role above alone fails with 403
+# AuthorizationPermissionMismatch. Storage Blob Delegator grants just that one action and no data access.
+resource "azurerm_role_assignment" "snowflake_iceberg_delegator" {
+  count                = var.snowflake_iceberg_writer && var.snowflake_app_object_id != "" ? 1 : 0
+  scope                = azurerm_storage_account.lake.id
+  role_definition_name = "Storage Blob Delegator"
+  principal_id         = var.snowflake_app_object_id
+  principal_type       = "ServicePrincipal"
+}
