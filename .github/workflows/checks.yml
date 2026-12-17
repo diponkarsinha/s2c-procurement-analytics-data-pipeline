@@ -37,3 +37,21 @@ jobs:
         env:
           SOURCE_DATA: source/data/initial
         run: python -m pytest -q tests
+
+  airflow-dags:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Airflow with the pinned providers (official constraints)
+        run: |
+          pip install "apache-airflow==3.4.1" -r airflow/requirements.txt pytest==9.2.0 \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-3.4.1/constraints-3.12.txt"
+      - name: DAG import test
+        env:
+          AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+          S2C_ENV: dev
+        working-directory: /tmp
+        run: python -m pytest -q ${{ github.workspace }}/tests/airflow
