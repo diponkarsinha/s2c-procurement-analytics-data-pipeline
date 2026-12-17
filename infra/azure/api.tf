@@ -57,6 +57,15 @@ resource "azurerm_function_app_flex_consumption" "api" {
   instance_memory_in_mb  = 512 # the smallest size: the API returns 100 rows of JSON
   maximum_instance_count = 40  # a ceiling, not a reservation (nothing is always-ready)
 
+  # Host storage through the app's identity (shared keys are off). azurerm 4.81 writes AzureWebJobsStorage
+  # as a key-based connection string on create and on every update of this resource, and offers no
+  # identity option for it; with no key the host cannot start. So: this setting here, and after a
+  # create or an update of the app, remove AzureWebJobsStorage once (docs/issues_log.md, P2 mock API):
+  # az functionapp config appsettings delete -g <rg> -n <app> --setting-names AzureWebJobsStorage
+  app_settings = {
+    AzureWebJobsStorage__accountName = azurerm_storage_account.api[0].name
+  }
+
   https_only                                     = true
   webdeploy_publish_basic_authentication_enabled = false # deploys use Entra ID, not publish passwords
 
