@@ -59,3 +59,15 @@ variable "log_retention_days" {
   type        = number
   default     = 30
 }
+
+variable "create_sql_source" {
+  description = "Create the mock source database (one for all environments; true only in dev)."
+  type        = bool
+  default     = false
+}
+
+variable "sql_source_server" {
+  description = "FQDN of the mock source SQL server, for environments that do not create it."
+  type        = string
+  default     = ""
+}

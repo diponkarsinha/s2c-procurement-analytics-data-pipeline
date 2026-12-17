@@ -94,7 +94,8 @@ locals {
         "x-ms-version"   = "2023-11-03"
         "Content-Type"   = "application/json"
       }
-      authentication = { type = "MSI", resource = "https://storage.azure.com/" }
+      # Managed identity. ADF stores the unused certificate fields as null; listing them avoids a diff on every plan.
+      authentication = { type = "MSI", resource = "https://storage.azure.com/", password = null, pfx = null }
     }
   }
 
@@ -118,6 +119,9 @@ locals {
           parameters    = { container = "landing", folder = "@concat('_deliveries/', pipeline().parameters.date)", file = "_SUCCESS" }
         }
         fieldList = ["exists"]
+        # ADF stores these as null; writing them avoids a diff on every plan.
+        storeSettings  = null
+        formatSettings = null
       }
     },
     {
@@ -168,7 +172,9 @@ locals {
                 type          = "DatasetReference"
                 parameters    = { container = "landing", folder = local.item_folder, file = local.item_file }
               }
-              fieldList = ["exists", "size"]
+              fieldList      = ["exists", "size"]
+              storeSettings  = null
+              formatSettings = null
             }
           },
           {
