@@ -38,7 +38,11 @@ create table if not exists {database}.audit.load_log (
 
 
 def render(sql: str, env: str) -> str:
-    values = {**ENVS[env], "env": env}
+    values = {
+        **ENVS[env],
+        "env": env,
+        "ENV": env.upper(),
+    }  # ENV for quoted names (integrations)
     out = re.sub(r"\{\{\s*(\w+)\s*\}\}", lambda m: values[m.group(1)], sql)
     if "{{" in out:
         raise ValueError("unfilled placeholder left in SQL")

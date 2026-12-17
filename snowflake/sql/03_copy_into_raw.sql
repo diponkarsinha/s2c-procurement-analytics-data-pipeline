@@ -92,3 +92,18 @@ from (
 file_format = (format_name = ff_csv_comma)
 pattern = '.*[.]csv'
 on_error = abort_statement;
+
+-- Phase 3: weekly ESG and risk scores, and the savings tracker as typed Parquet (never the .xlsx itself).
+copy into risk_esg_json
+from (select $1, metadata$filename, metadata$file_row_number, current_timestamp() from @stg_lake_raw/supplier_risk/risk_esg/)
+file_format = (format_name = ff_json)
+pattern = '.*[.]json'
+on_error = abort_statement;
+
+copy into ref_savings
+from @stg_lake_raw/reference/savings_typed/
+file_format = (format_name = ff_parquet)
+match_by_column_name = case_insensitive
+include_metadata = (_file_name = metadata$filename, _file_row = metadata$file_row_number, _loaded_at = metadata$start_scan_time)
+pattern = '.*[.]parquet'
+on_error = abort_statement;

@@ -29,3 +29,20 @@ Choices to sign off:
 - KPI 10 ignores rejected steps. A contract that was rejected and then approved is measured from its first approval.
 
 Unit tests for all four are in `dbt/models/marts/phase2/_phase2.yml`.
+
+# KPI definitions, Phase 3
+
+| KPI | Table | Grain | Definition | Formula |
+|---|---|---|---|---|
+| 06 Savings | `mart_phase3.kpi_06_savings` | savings month × category | savings from the tracker, and the part validated by Finance; the category comes from the linked sourcing event | reported Σ savings; validated Σ savings where validated; validated savings / baseline |
+| 07 Spend at risk | `mart_phase3.kpi_07_spend_at_risk` | order month × company code | spend (EUR, not deleted) with suppliers that are **high risk today**: financial risk ≥ 7, EcoVadis score < 45, or a `HIGH` risk event in `STREAM.RISK_CURRENT` | high-risk spend / total spend |
+| 09 ESG coverage | `mart_phase3.kpi_09_esg_coverage` | order month × company code | spend with suppliers whose ESG assessment was valid on the order date (assessed date to next review due) | covered spend / total spend; spend-weighted EcoVadis score of the covered spend |
+
+Values in dev on 2026-12-17: spend at risk 39.4 % (80 of 200 golden suppliers high risk), ESG coverage 55.0 %, savings 6.28 M EUR reported of which 4.65 M validated.
+
+Choices to sign off:
+- KPI 07 uses **today's** risk for every month ("how exposed is our spend now"), not the risk at the order date. The other reading needs risk history, which is kept (`STREAM.RISK_EVENTS`, later Iceberg) if wanted.
+- The thresholds 7 and 45 are dbt vars (`high_financial_risk`, `low_ecovadis_score`), so the business can change them without a code change.
+- KPI 06 counts a savings entry without a matching sourcing event under an empty category, not dropped.
+
+Check queries: `sql/checks/kpi_06_savings.sql`, `kpi_07_spend_at_risk.sql`, `kpi_09_esg_coverage.sql`. Unit tests: `dbt/models/marts/phase3/_phase3.yml`.

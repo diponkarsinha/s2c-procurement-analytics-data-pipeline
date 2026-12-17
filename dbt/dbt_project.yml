@@ -16,6 +16,8 @@ vars:
   netwr_tolerance: 0.05          # POI_NETWR_CALC
   invoice_match_tolerance: 0.02  # KPI 11: invoice amount within 2 % of PO value
   reporting_currency: EUR
+  high_financial_risk: 7         # KPI 07: financial risk score (1-10) at or above this is high risk
+  low_ecovadis_score: 45         # KPI 07: EcoVadis score below this is high risk
 
 models:
   s2c:
@@ -46,6 +48,10 @@ models:
         +schema: mart_phase2
         +materialized: table
         +contract: {enforced: true}  # column names and types are a promise to Power BI
+      phase3:
+        +schema: mart_phase3
+        +materialized: table
+        +contract: {enforced: true}
         +grants:
           select: ["REPORTER_{{ target.name | upper }}"]
         +post-hook:

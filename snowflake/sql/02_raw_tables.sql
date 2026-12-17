@@ -68,3 +68,16 @@ create table if not exists ariba_contract_approvals (
     decided_at varchar,
     _file_name varchar, _file_row number, _loaded_at timestamp_ltz
 );
+
+-- Phase 3: weekly ESG and risk scores (one document per file) and the savings tracker,
+-- converted from Excel to typed Parquet by the Airflow task convert_excel.
+create table if not exists risk_esg_json (
+    doc variant, _file_name varchar, _file_row number, _loaded_at timestamp_ltz
+);
+
+create table if not exists ref_savings (
+    savings_id varchar, sourcing_event_id varchar, category_name varchar, supplier_name varchar,
+    baseline_eur varchar, negotiated_eur varchar, savings_eur varchar, savings_date varchar,
+    is_validated varchar, owner_name varchar, comments varchar, source_file varchar, source_row varchar,
+    _file_name varchar, _file_row number, _loaded_at timestamp_ltz
+);

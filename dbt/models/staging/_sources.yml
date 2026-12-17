@@ -38,6 +38,18 @@ sources:
         description: "Ariba sourcing requests, one API page per row (JSON object with result and meta)."
       - name: ariba_contract_approvals
         description: Ariba contract approval steps (CSV ,).
+      - name: risk_esg_json
+        description: "Weekly supplier risk and ESG scores from the external risk vendor, one document per file (JSON)."
+        config:
+          freshness:
+            warn_after: {count: 8, period: day}
+            error_after: {count: 15, period: day}
+      - name: ref_savings
+        description: "Savings tracker, converted from Excel to typed Parquet by the Airflow task convert_excel."
+        config:
+          freshness:
+            warn_after: {count: 8, period: day}
+            error_after: {count: 15, period: day}
 
   - name: audit
     description: Results written by dbt itself (macros/log_dq_results.sql), not by a loader.

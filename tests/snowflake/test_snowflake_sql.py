@@ -52,3 +52,12 @@ def test_keep_latest_load_keeps_newest_per_file():
     assert sql.startswith("delete from sap_po_items")
     assert "max(_loaded_at)" in sql and "group by _file_name" in sql
     assert "t._loaded_at < x.latest" in sql
+
+
+def test_render_has_an_upper_case_env_for_quoted_names():
+    from snowflake_sql import render
+
+    assert (
+        render("integration = 'NI_S2C_RISK_{{ENV}}' in {{database}}", "dev")
+        == "integration = 'NI_S2C_RISK_DEV' in S2C_DEV"
+    )

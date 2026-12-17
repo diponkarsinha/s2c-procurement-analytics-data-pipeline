@@ -85,3 +85,4 @@ def test_dagbag_imports_without_errors():
         else list(dag.task_ids)
     )
     assert order[0] == "wait_for_success_file" and order[-1] == "run_adf_archive"
+    assert dag.get_task("copy_into_raw").upstream_task_ids == {"convert_excel"}
