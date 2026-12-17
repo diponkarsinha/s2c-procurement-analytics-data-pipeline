@@ -44,3 +44,6 @@ data/generated/
 tfplan*
 *.tfplan
 *.tfstate.backup
+
+# personal editor settings
+.vscode/
