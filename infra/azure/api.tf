@@ -23,6 +23,7 @@ resource "azurerm_storage_account" "api" {
   tags                            = local.tags
 }
 
+# tflint-ignore: azurerm_resources_missing_prevent_destroy # holds only the deployment zip, rebuilt by the source repo
 resource "azurerm_storage_container" "api_package" {
   count                 = var.run_api ? 1 : 0
   name                  = "app-package"
@@ -105,6 +106,7 @@ data "azurerm_function_app_host_keys" "api" {
 }
 
 # Data Factory sends this in the x-functions-key header; it reads it from Key Vault, never from code.
+# tflint-ignore: azurerm_resources_missing_prevent_destroy # the function key is re-read from the app on every apply; deleting it only breaks the API pull until the next apply
 resource "azurerm_key_vault_secret" "api_key" {
   count        = var.run_api ? 1 : 0
   name         = "ariba-api-key"
