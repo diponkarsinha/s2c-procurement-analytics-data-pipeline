@@ -76,6 +76,28 @@ locals {
   item_folder = "@substring(item().path, 0, lastIndexOf(item().path, '/'))"
   item_file   = "@last(split(item().path, '/'))"
 
+  landing_item = {
+    referenceName = local.ds_bin
+    type          = "DatasetReference"
+    parameters    = { container = "landing", folder = local.item_folder, file = local.item_file }
+  }
+
+  # quarantine/<file path>.reason.json, written by the factory's managed identity (Blob REST PUT).
+  reason_body = "@json(concat('{\"file\":\"', item().path, '\",\"delivery\":\"', pipeline().parameters.date, '\",\"rule\":\"RULE\",\"expected_bytes\":', string(item().bytes), ',\"actual_bytes\":', string(coalesce(activity('file_meta').output?.size, -1)), ',\"run_id\":\"', pipeline().RunId, '\"}'))"
+  write_reason = {
+    type = "WebActivity"
+    typeProperties = {
+      method = "PUT"
+      url    = "@concat('${azurerm_storage_account.lake.primary_blob_endpoint}quarantine/', item().path, '.reason.json')"
+      headers = {
+        "x-ms-blob-type" = "BlockBlob"
+        "x-ms-version"   = "2023-11-03"
+        "Content-Type"   = "application/json"
+      }
+      authentication = { type = "MSI", resource = "https://storage.azure.com/" }
+    }
+  }
+
   binary_source = {
     type          = "BinarySource"
     storeSettings = { type = "AzureBlobFSReadSettings", recursive = false }
@@ -150,47 +172,50 @@ locals {
             }
           },
           {
-            name      = "passes_checks"
-            type      = "IfCondition"
+            # Switch, not nested If: ADF does not allow an If inside an If.
+            name      = "route_file"
+            type      = "Switch"
             dependsOn = [{ activity = "file_meta", dependencyConditions = ["Succeeded"] }]
             typeProperties = {
-              expression = {
-                value = "@and(activity('file_meta').output.exists, equals(coalesce(activity('file_meta').output?.size, -1), item().bytes))"
+              on = {
+                value = "@if(not(activity('file_meta').output.exists), 'MISSING_FILE', if(equals(activity('file_meta').output.size, item().bytes), 'OK', 'SIZE_MISMATCH'))"
                 type  = "Expression"
               }
-              ifTrueActivities = [{
-                name           = "copy_to_raw"
-                type           = "Copy"
-                inputs         = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "landing", folder = local.item_folder, file = local.item_file } }]
-                outputs        = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "raw", folder = local.item_folder, file = local.item_file } }]
-                typeProperties = { source = local.binary_source, sink = local.binary_sink }
-              }]
-              ifFalseActivities = [
+              cases = [
                 {
-                  name = "write_reason"
-                  type = "WebActivity"
-                  typeProperties = {
-                    method = "PUT"
-                    url    = "@concat('${azurerm_storage_account.lake.primary_blob_endpoint}quarantine/', item().path, '.reason.json')"
-                    headers = {
-                      "x-ms-blob-type" = "BlockBlob"
-                      "x-ms-version"   = "2023-11-03"
-                      "Content-Type"   = "application/json"
-                    }
-                    body = {
-                      value = "@json(concat('{\"file\":\"', item().path, '\",\"delivery\":\"', pipeline().parameters.date, '\",\"rule\":\"', if(activity('file_meta').output.exists, 'SIZE_MISMATCH', 'MISSING_FILE'), '\",\"expected_bytes\":', string(item().bytes), ',\"run_id\":\"', pipeline().RunId, '\"}'))"
-                      type  = "Expression"
-                    }
-                    authentication = { type = "MSI", resource = "https://storage.azure.com/" }
-                  }
+                  value = "OK"
+                  activities = [{
+                    name           = "copy_to_raw"
+                    type           = "Copy"
+                    inputs         = [local.landing_item]
+                    outputs        = [merge(local.landing_item, { parameters = merge(local.landing_item.parameters, { container = "raw" }) })]
+                    typeProperties = { source = local.binary_source, sink = local.binary_sink }
+                  }]
                 },
                 {
-                  name           = "copy_to_quarantine"
-                  type           = "Copy"
-                  dependsOn      = [{ activity = "write_reason", dependencyConditions = ["Succeeded"] }]
-                  inputs         = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "landing", folder = local.item_folder, file = local.item_file } }]
-                  outputs        = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "quarantine", folder = local.item_folder, file = local.item_file } }]
-                  typeProperties = { source = local.binary_source, sink = local.binary_sink }
+                  value = "SIZE_MISMATCH"
+                  activities = [
+                    merge(local.write_reason, {
+                      name           = "write_reason_size"
+                      typeProperties = merge(local.write_reason.typeProperties, { body = { value = replace(local.reason_body, "RULE", "SIZE_MISMATCH"), type = "Expression" } })
+                    }),
+                    {
+                      name           = "copy_to_quarantine"
+                      type           = "Copy"
+                      dependsOn      = [{ activity = "write_reason_size", dependencyConditions = ["Succeeded"] }]
+                      inputs         = [local.landing_item]
+                      outputs        = [merge(local.landing_item, { parameters = merge(local.landing_item.parameters, { container = "quarantine" }) })]
+                      typeProperties = { source = local.binary_source, sink = local.binary_sink }
+                    }
+                  ]
+                },
+                {
+                  # Nothing to copy: only the reason file is written.
+                  value = "MISSING_FILE"
+                  activities = [merge(local.write_reason, {
+                    name           = "write_reason_missing"
+                    typeProperties = merge(local.write_reason.typeProperties, { body = { value = replace(local.reason_body, "RULE", "MISSING_FILE"), type = "Expression" } })
+                  })]
                 }
               ]
             }
@@ -232,19 +257,21 @@ locals {
         })
       })
     }),
-    merge(local.archive_move, {
+    {
+      # One known file: explicit folder on both sides, so it keeps its _deliveries/<date>/ path.
       name      = "move_success_file"
+      type      = "Copy"
       dependsOn = [{ activity = "move_data_files", dependencyConditions = ["Succeeded"] }]
-      inputs    = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "landing", folder = "", file = "" } }]
-      outputs   = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "archive", folder = "", file = "" } }]
-      typeProperties = merge(local.archive_move.typeProperties, {
-        source = merge(local.archive_move.typeProperties.source, {
-          storeSettings = merge(local.archive_move.typeProperties.source.storeSettings, {
-            wildcardFolderPath = { value = "@concat('_deliveries/', pipeline().parameters.date)", type = "Expression" }
-          })
-        })
-      })
-    })
+      inputs    = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "landing", folder = "@concat('_deliveries/', pipeline().parameters.date)", file = "_SUCCESS" } }]
+      outputs   = [{ referenceName = local.ds_bin, type = "DatasetReference", parameters = { container = "archive", folder = "@concat('_deliveries/', pipeline().parameters.date)", file = "_SUCCESS" } }]
+      typeProperties = {
+        source = {
+          type          = "BinarySource"
+          storeSettings = { type = "AzureBlobFSReadSettings", recursive = false, deleteFilesAfterCompletion = true }
+        }
+        sink = local.binary_sink
+      }
+    }
   ]
 }
 
