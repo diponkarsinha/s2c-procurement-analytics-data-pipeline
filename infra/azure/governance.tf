@@ -13,7 +13,8 @@ resource "azurerm_subscription_policy_assignment" "allowed_locations" {
   policy_definition_id = "/providers/Microsoft.Authorization/policyDefinitions/e56962a6-4747-49cd-b67b-bf8b01975c4c"
   not_scopes           = local.not_scopes
   parameters = jsonencode({
-    listOfAllowedLocations = { value = [var.location, "global"] }
+    # sql_location: the mock source DB only (Azure SQL is restricted in var.location for this subscription).
+    listOfAllowedLocations = { value = distinct([var.location, var.sql_location, "global"]) }
   })
 }
 

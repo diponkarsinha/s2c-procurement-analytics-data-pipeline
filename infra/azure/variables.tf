@@ -71,3 +71,9 @@ variable "sql_source_server" {
   type        = string
   default     = ""
 }
+
+variable "sql_location" {
+  description = "Region of the mock source database. Azure SQL provisioning is restricted for this subscription in switzerlandnorth (and nearby EU regions); swedencentral is available."
+  type        = string
+  default     = "swedencentral"
+}
