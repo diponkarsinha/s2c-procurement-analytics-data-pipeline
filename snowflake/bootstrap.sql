@@ -44,5 +44,24 @@ grant execute task on account to role loader_test;
 --    Then: dbt build --target dev --select cost_daily --vars '{enable_cost_views: true}'
 grant imported privileges on database snowflake to role transformer_dev;
 
+-- 7. Phase 3 Iceberg history: external volumes are account objects that only ACCOUNTADMIN may create.
+--    Dev only until promoted. Replace <tenant-id> with the Entra tenant ID (not stored in GitHub).
+create external volume if not exists ev_s2c_dev
+    storage_locations = ((
+        name = 'lake-dev-iceberg'
+        storage_provider = 'AZURE'
+        storage_base_url = 'azure://sts2cdev.blob.core.windows.net/iceberg/'
+        azure_tenant_id = '<tenant-id>'
+    ))
+    allow_writes = true;
+grant usage on external volume ev_s2c_dev to role transformer_dev;
+--    Then: (a) compare the app names: they should match, so the Snowflake app is already consented
+desc external volume ev_s2c_dev;             -- STORAGE_LOCATION_1 -> AZURE_MULTI_TENANT_APP_NAME
+desc storage integration si_s2c_lake_dev;    -- AZURE_MULTI_TENANT_APP_NAME
+--    (b) set snowflake_iceberg_writer = true in infra/azure/envs/dev.tfvars (pull request, apply dev),
+--    (c) wait a few minutes for the role, then this returns "success": true
+select system$verify_external_volume('ev_s2c_dev');
+--    (d) dbt build --target dev --select history --vars '{enable_iceberg: true}'
+
 -- 4. Check: prints the account identifier (keep it out of GitHub; it goes in a GitHub secret).
 select current_organization_name() || '-' || current_account_name() as account_identifier;

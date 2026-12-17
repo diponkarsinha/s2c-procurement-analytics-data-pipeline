@@ -121,6 +121,12 @@ variable "snowflake_queue_app_object_id" {
   default     = ""
 }
 
+variable "snowflake_iceberg_writer" {
+  description = "Let Snowflake's app write to the lake's iceberg/ container (external volume for Iceberg history). Switch on after bootstrap step 7."
+  type        = bool
+  default     = false
+}
+
 variable "run_api" {
   description = "Create the mock Ariba requests API (Azure Functions, Flex Consumption). Billed per execution with a free grant: idle costs nothing."
   type        = bool
