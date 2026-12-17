@@ -1,6 +1,6 @@
 """Failure alerts: one row per failed task in Log Analytics (AirflowFailures_CL).
 
-An Azure Monitor log alert on that table sends email and SMS through the action group,
+An Azure Monitor log alert on that table sends email and a mobile app push through the action group,
 with the DAG, task, run id and error line as alert dimensions. Login is Entra ID
 (DefaultAzureCredential: `az login` in the codespace, managed identity on Container Instances).
 The callback never raises: a broken alert path must not hide the original failure.

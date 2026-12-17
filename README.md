@@ -79,11 +79,23 @@ plan every environment; a merge applies dev → test → prod, and prod waits fo
 
 Step-by-step state with one line of proof per step: `docs/build/progress.md`.
 
+## Known limits (said plainly)
+- **Where Airflow runs.** The DAG runs in Docker Compose (in the codespace) with `S2C_ENV=dev|test|prod`.
+  "Prod live" means prod data loaded and built by that same Airflow pointed at prod. There is no always-on
+  scheduler: Azure Container Instances (the Dockerfile's `prod` stage) is designed but not deployed,
+  because an always-on container would break the 10 EUR a month budget.
+- **Re-running a day.** Files are safe to re-run (ADF overwrites `raw/`, COPY INTO keeps the newest load,
+  dbt MERGEs by key). The SQL copy is a watermark copy, not a date-bounded one: re-running an old day does
+  not re-copy that day's goods receipts; it copies whatever is newer than the stored watermark.
+- **Lake firewall.** On in dev only; test and prod switch on with one line in `envs/{env}.tfvars`.
+- **Power BI.** Specified, not built (no Power BI Desktop on macOS): every KPI is proven by a Snowflake
+  check query instead (`sql/checks/`, `scripts/kpi_checks.py`).
+
 ## How to run it
 Prerequisites: an Azure subscription, a Snowflake account, GitHub Codespaces (the dev container pins every tool).
 
 1. **One-time bootstrap** (owner): `infra/bootstrap/create_tfstate.sh`, `create_github_oidc.sh`,
-   `create_ingest_identity.sh`; `snowflake/bootstrap.sql` steps 1–7 as ACCOUNTADMIN.
+   `create_ingest_identity.sh`; `snowflake/bootstrap.sql` steps 1–8 as ACCOUNTADMIN.
 2. **Infrastructure**: open a pull request; CI runs `fmt`, `validate`, `tflint` and `plan` for dev, test
    and prod. Merge → apply dev → test → prod (prod needs approval). Locally:
    ```bash
