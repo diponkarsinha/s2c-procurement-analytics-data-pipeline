@@ -11,6 +11,11 @@ terraform {
       source  = "Azure/azapi"
       version = "~> 2.14"
     }
+    # time_sleep: wait for a new role assignment to take effect (Azure RBAC is eventually consistent).
+    time = {
+      source  = "hashicorp/time"
+      version = "~> 0.14"
+    }
   }
 
   # Partial config: names come from envs/backend.hcl, the key per environment:

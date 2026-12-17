@@ -36,6 +36,7 @@ jobs:
     defaults:
       run:
         working-directory: infra/azure
+        shell: bash # = bash -eo pipefail: a failing terraform still fails the step behind the id filter
     steps:
       # Secrets are masked only in the case they were stored in; Azure API errors print the
       # subscription id in upper case (seen in a public log), so mask every case of it.
@@ -50,7 +51,10 @@ jobs:
           terraform_wrapper: false
       - name: Init
         run: terraform init -input=false -backend-config=envs/backend.hcl -backend-config="key=azure-${{ inputs.env }}.tfstate"
+      # Terraform prints "[id=...]" for every resource and data source. Some ids are base64 and
+      # hide the subscription id where no mask can find it (azurerm_client_config, seen in a public
+      # log), so every id is cut from the output. The default shell has pipefail: errors still fail.
       - name: Plan
-        run: terraform plan -input=false -var-file="envs/${{ inputs.env }}.tfvars" -out=tfplan
+        run: terraform plan -input=false -var-file="envs/${{ inputs.env }}.tfvars" -out=tfplan | sed -E 's/\[id=[^]]*\]/[id=hidden]/g'
       - name: Apply the saved plan
-        run: terraform apply -input=false tfplan
+        run: terraform apply -input=false tfplan | sed -E 's/\[id=[^]]*\]/[id=hidden]/g'
