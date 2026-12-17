@@ -18,7 +18,7 @@ select
     c.is_deleted,
     c.end_date < c.start_date                         as has_invalid_term,
     x.supplier_key is not null                        as is_supplier_matched
-from {{ ref('int_contracts__checked') }} c
-left join {{ ref('supplier_xref') }} x
-    on x.source_system = 'ARIBA' and x.source_supplier_id = c.ariba_supplier_id
+from {{ ref('int_contracts__checked') }} as c
+left join {{ ref('supplier_xref') }} as x
+    on x.source_system = 'ARIBA' and c.ariba_supplier_id = x.source_supplier_id
 where c.dq_error_rule is null  -- error rules go to QUARANTINE.CONTRACTS_QUARANTINE

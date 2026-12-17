@@ -17,4 +17,8 @@ select
     source_system,
     source_supplier_id,
     vat_number
-from (select * from sap union all select * from ariba)
+from (
+    select * from sap
+    union all
+    select * from ariba
+)

@@ -1,10 +1,18 @@
 snapshots:
   - name: snap_sap_suppliers
     relation: ref('stg_sap__suppliers')
-    description: Supplier history (SCD type 2) per SAP supplier number.
+    description: >
+      Supplier history (SCD type 2) per SAP supplier number. Versions are dated by SAP's own change
+      date (UPDAT), not by the run time, so a backfill or a late delivery still dates history correctly.
     config:
       unique_key: supplier_id
-      strategy: check
-      # Business columns only: file name and load time change on every delivery.
-      check_cols: [supplier_name, country_code, city, vat_number, account_group, is_blocked, bank_country, bank_key, iban]
+      strategy: timestamp
+      updated_at: changed_date
       hard_deletes: invalidate
+    columns:
+      - name: supplier_id
+        data_tests:
+          - unique:
+              name: snap_one_current_version_per_supplier
+              config:
+                where: "dbt_valid_to is null"

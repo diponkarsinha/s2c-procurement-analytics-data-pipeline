@@ -40,6 +40,6 @@ select
         when i.invoiced_quantity > r.received_quantity then 'QTY_OVER_RECEIPT'
         else 'MATCHED'
     end                                                       as match_status
-from invoices i
-left join {{ ref('fct_spend') }} s on i.po_line_key = s.po_line_key
-left join receipts r on i.po_line_key = r.po_line_key
+from invoices as i
+left join {{ ref('fct_spend') }} as s on i.po_line_key = s.po_line_key
+left join receipts as r on i.po_line_key = r.po_line_key

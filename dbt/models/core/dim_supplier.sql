@@ -45,7 +45,7 @@ select
     r.changed_date                as last_changed_date,
     r.bank_country,
     r.iban
-from ranked r
-join ids on r.vat_number = ids.vat_number
+from ranked as r
+inner join ids on r.vat_number = ids.vat_number
 left join ariba on r.vat_number = ariba.vat_number
 where r.rn = 1

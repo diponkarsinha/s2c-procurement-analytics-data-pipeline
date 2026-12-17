@@ -1,0 +1,24 @@
+# sqlfluff 4.6.0 with the dbt templater (compiles each model with dbt, so it needs the dbt profile).
+# Runs in the dbt CI job (dev), where the Snowflake key is available.
+[sqlfluff]
+dialect = snowflake
+templater = dbt
+max_line_length = 140
+# Layout rules this project does not follow on purpose (aligned "as" columns, wide CASE lines).
+exclude_rules = LT01, LT02, LT05, LT09, LT14, AM04, ST06, RF02, RF03, ST05, CV03, AL03
+
+[sqlfluff:templater:dbt]
+project_dir = ./
+profiles_dir = ./
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower

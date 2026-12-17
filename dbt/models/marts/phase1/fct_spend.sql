@@ -6,6 +6,8 @@
         on_schema_change='fail'
     )
 }}
+-- depends_on: {{ ref('stg_sap__fx_rates') }}
+-- depends_on: {{ ref('stg_ariba__contracts') }}
 -- Spend fact: one row per PO line (grain = po_line_key). Idempotent MERGE by key.
 -- Incremental: lines loaded since the last run, plus lines whose EUR value used a carried-forward
 -- rate (the real rate may have arrived since: late data is reprocessed, not frozen).
@@ -47,5 +49,15 @@ where dq_error_rule is null
   and (
       loaded_at > (select coalesce(max(loaded_at), '1900-01-01'::timestamp_ltz) from {{ this }})
       or is_fx_carried_forward
+      -- reference data that changes after the line was loaded: a revised monthly rate (treasury
+      -- re-sends the month while it runs) or a contract that changed (a draft activated, a term moved)
+      or order_month in (
+          select rate_month from {{ ref('stg_sap__fx_rates') }}
+          where loaded_at > (select coalesce(max(built_at), '1900-01-01'::timestamp_ltz) from {{ this }})
+      )
+      or contract_id in (
+          select contract_id from {{ ref('stg_ariba__contracts') }}
+          where loaded_at > (select coalesce(max(built_at), '1900-01-01'::timestamp_ltz) from {{ this }})
+      )
   )
 {% endif %}

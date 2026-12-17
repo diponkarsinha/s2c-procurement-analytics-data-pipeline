@@ -47,19 +47,19 @@ joined as (
     left join suppliers on po.supplier_id = suppliers.supplier_id
     left join xref on po.supplier_id = xref.source_supplier_id
     left join categories on po.material_group = categories.material_group
-    left join {{ ref('stg_sap__cost_centers') }} cc on po.cost_center_id = cc.cost_center_id
-    left join fx on fx.currency = po.currency and fx.rate_month = date_trunc('month', po.order_date)::date
-    left join contracts c on po.contract_id = c.contract_id
-    left join {{ ref('contract_prices') }} cp
+    left join {{ ref('stg_sap__cost_centers') }} as cc on po.cost_center_id = cc.cost_center_id
+    left join fx on po.currency = fx.currency and fx.rate_month = date_trunc('month', po.order_date)::date
+    left join contracts as c on po.contract_id = c.contract_id
+    left join {{ ref('contract_prices') }} as cp
         on po.contract_id = cp.contract_id and po.material_group = cp.material_group
-    left join fx cfx on cfx.currency = cp.currency and cfx.rate_month = date_trunc('month', po.order_date)::date
+    left join fx as cfx on cp.currency = cfx.currency and cfx.rate_month = date_trunc('month', po.order_date)::date
 ),
 
 -- Off-contract buying: no valid contract on the line, but one exists for the same supplier and category.
 maverick as (
     select distinct j.po_line_key
-    from joined j
-    join contracts c
+    from joined as j
+    inner join contracts as c
         on j.supplier_key = c.supplier_key
        and j.category_id = c.category_id
        and j.order_date between c.start_date and c.end_date
