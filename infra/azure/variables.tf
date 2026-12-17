@@ -126,3 +126,9 @@ variable "snowflake_iceberg_writer" {
   type        = bool
   default     = false
 }
+
+variable "run_api" {
+  description = "Create the mock Ariba requests API (Azure Functions, Flex Consumption). Billed per execution with a free grant: idle costs nothing."
+  type        = bool
+  default     = false
+}

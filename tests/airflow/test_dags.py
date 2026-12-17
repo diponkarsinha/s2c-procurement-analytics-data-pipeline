@@ -86,3 +86,23 @@ def test_dagbag_imports_without_errors():
     )
     assert order[0] == "wait_for_success_file" and order[-1] == "run_adf_archive"
     assert dag.get_task("copy_into_raw").upstream_task_ids == {"convert_excel"}
+
+
+@pytest.mark.parametrize("api", ["off", "on"])
+def test_api_pull_runs_only_where_the_api_exists(api, monkeypatch):
+    pytest.importorskip("airflow.models")
+    from airflow.models import DagBag
+
+    monkeypatch.setenv("S2C_API", api)
+    for name in [m for m in sys.modules if m == "s2c" or m.startswith("s2c.")]:
+        monkeypatch.delitem(sys.modules, name)  # re-read config with the new S2C_API
+    dag = DagBag(dag_folder=str(REPO / "airflow" / "dags")).dags["s2c_daily"]
+    extracts = {"run_adf_ingest_files", "run_adf_copy_sql"}
+    if api == "on":
+        extracts.add("run_adf_pull_api")
+        assert dag.get_task("run_adf_pull_api").upstream_task_ids == {
+            "wait_for_success_file"
+        }
+    else:
+        assert "run_adf_pull_api" not in dag.task_ids
+    assert dag.get_task("convert_excel").upstream_task_ids == extracts

@@ -1,6 +1,6 @@
 """s2c_daily: one delivery day through the platform.
 
-wait for _SUCCESS → ADF ingest (files) + ADF SQL watermark copy → convert the savings Excel (weekly
+wait for _SUCCESS → ADF ingest (files) + ADF SQL watermark copy (+ ADF API pull where S2C_API=on) → convert the savings Excel (weekly
 files ride in a normal delivery; on other days the task finds no workbook and does nothing) → COPY INTO RAW →
 dbt build (tests write AUDIT.DQ_RESULTS) → check DQ results → ADF archive.
 
@@ -75,6 +75,16 @@ with DAG(
         **adf,
     )
 
+    extracts = [ingest_files, copy_sql]
+    if config.API_ENABLED:
+        extracts.append(
+            AzureDataFactoryRunPipelineOperator(
+                task_id="run_adf_pull_api",
+                pipeline_name="pl_pull_ariba_api",
+                **adf,
+            )
+        )
+
     convert_excel = BashOperator(
         task_id="convert_excel",
         bash_command=f"{PY} {config.REPO}/scripts/convert_savings_excel.py --env {config.ENV} --date {DELIVERY}",
@@ -106,7 +116,7 @@ with DAG(
 
     (
         wait_for_delivery
-        >> [ingest_files, copy_sql]
+        >> extracts
         >> convert_excel
         >> copy_into_raw
         >> dbt_build
