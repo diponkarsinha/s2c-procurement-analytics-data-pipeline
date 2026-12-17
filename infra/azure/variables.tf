@@ -42,3 +42,9 @@ variable "budget_start" {
   type        = string
   default     = "2026-12-01T00:00:00Z"
 }
+
+variable "policy_excluded_rgs" {
+  description = "Resource groups of other projects that the S2C policies must not touch."
+  type        = list(string)
+  default     = []
+}

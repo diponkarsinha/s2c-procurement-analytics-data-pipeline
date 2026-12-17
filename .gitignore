@@ -40,5 +40,7 @@ data/generated/
 
 # Mac and editors
 .DS_Store
-.idea/tfplan
+.idea/
+tfplan*
 *.tfplan
+*.tfstate.backup
