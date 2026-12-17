@@ -41,3 +41,9 @@ variable "warehouse_size" {
   type    = string
   default = "XSMALL"
 }
+
+variable "stream_envs" {
+  description = "Environments that get the risk stream objects (schema, notification integration, grants). Add prod on promotion."
+  type        = list(string)
+  default     = ["dev", "test"]
+}

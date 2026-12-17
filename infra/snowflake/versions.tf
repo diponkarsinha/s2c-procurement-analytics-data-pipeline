@@ -23,6 +23,6 @@ provider "snowflake" {
   authenticator     = "SNOWFLAKE_JWT"
   private_key       = var.snowflake_private_key
 
-  # Only the one preview resource used here.
-  preview_features_enabled = ["snowflake_storage_integration_azure_resource"]
+  # Only the preview resources used here.
+  preview_features_enabled = ["snowflake_storage_integration_azure_resource", "snowflake_notification_integration_inbound_azure_storage_queue_resource"]
 }

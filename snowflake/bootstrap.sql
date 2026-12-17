@@ -33,5 +33,11 @@ grant monitor, modify on resource monitor rm_s2c to role terraform_admin;
 -- account use a warehouse-level monitor instead (ALTER WAREHOUSE ... SET RESOURCE_MONITOR, as ACCOUNTADMIN).
 alter account set resource_monitor = rm_s2c;
 
+-- 5. Phase 3 risk stream: tasks run as their owner role, and EXECUTE TASK is an account privilege
+--    that only ACCOUNTADMIN may grant (Terraform's TERRAFORM_ADMIN got "Insufficient privileges").
+grant execute task on account to role loader_dev;
+grant execute task on account to role loader_test;
+-- grant execute task on account to role loader_prod;   -- when Phase 3 is promoted to prod
+
 -- 4. Check: prints the account identifier (keep it out of GitHub; it goes in a GitHub secret).
 select current_organization_name() || '-' || current_account_name() as account_identifier;
