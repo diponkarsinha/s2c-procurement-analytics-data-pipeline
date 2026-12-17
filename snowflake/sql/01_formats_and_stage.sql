@@ -25,8 +25,10 @@ create or replace file format ff_csv_comma
     error_on_column_count_mismatch = true
     encoding = 'UTF8';
 
+-- use_logical_type: Parquet DATE/TIMESTAMP arrive as dates, not as day or epoch numbers.
 create or replace file format ff_parquet
     type = parquet
+    use_logical_type = true
     use_vectorized_scanner = true;
 
 -- One row per file: the JSON documents are objects ({"contracts": [...]}), not arrays;
