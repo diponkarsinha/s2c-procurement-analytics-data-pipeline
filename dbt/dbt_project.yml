@@ -49,6 +49,12 @@ models:
     quarantine:
       +schema: quarantine
       +materialized: table
+    history:
+      # Long-term history as Iceberg tables in the environment's lake (open Parquet + metadata files).
+      # Off until bootstrap step 7 (external volume) and the Azure consent are done:
+      # dbt build --select history --vars '{enable_iceberg: true}'
+      +schema: history
+      +enabled: "{{ var('enable_iceberg', false) }}"
     marts:
       # Every mart: REPORTER reads it, and a table with company_code gets the region row access policy.
       +grants:

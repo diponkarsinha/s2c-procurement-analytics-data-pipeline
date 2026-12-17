@@ -120,3 +120,9 @@ variable "snowflake_queue_app_object_id" {
   type        = string
   default     = ""
 }
+
+variable "snowflake_iceberg_writer" {
+  description = "Let Snowflake's app write to the lake's iceberg/ container (external volume for Iceberg history). Switch on after bootstrap step 7."
+  type        = bool
+  default     = false
+}
