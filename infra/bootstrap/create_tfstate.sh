@@ -12,7 +12,7 @@ az group create -n "$RG" -l "$LOCATION" --tags project=s2c owner="$OWNER" env=sh
 
 SA=$(az storage account list -g "$RG" --query "[?starts_with(name,'sts2ctfstate')].name | [0]" -o tsv)
 if [ -z "$SA" ]; then
-  SA="sts2ctfstate$(tr -dc 'a-z0-9' </dev/urandom | head -c 6)"
+  SA="sts2ctfstate$(python3 -c 'import secrets,string;print("".join(secrets.choice(string.ascii_lowercase+string.digits) for _ in range(6)))')"
   az storage account create -n "$SA" -g "$RG" -l "$LOCATION" \
     --sku Standard_LRS --kind StorageV2 --min-tls-version TLS1_2 \
     --allow-blob-public-access false --allow-shared-key-access false \
