@@ -48,3 +48,14 @@ variable "policy_excluded_rgs" {
   type        = list(string)
   default     = []
 }
+
+variable "admin_object_id" {
+  description = "Entra object ID of the human admin (Key Vault Administrator, lake data access). Set with TF_VAR_admin_object_id."
+  type        = string
+}
+
+variable "log_retention_days" {
+  description = "Log Analytics retention in days (30 is the free-included minimum)."
+  type        = number
+  default     = 30
+}
