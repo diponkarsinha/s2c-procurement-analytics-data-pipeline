@@ -5,7 +5,7 @@
 
 resource "azurerm_mssql_server" "source" {
   count                         = var.create_sql_source ? 1 : 0
-  name                          = "sql-s2c-source"
+  name                          = "sql-s2c-mocksource"
   resource_group_name           = azurerm_resource_group.main.name
   location                      = var.sql_location
   version                       = "12.0"
