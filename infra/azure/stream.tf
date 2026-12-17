@@ -7,6 +7,7 @@
 # subscription cost only per message and stay, so Snowpipe's notification integration keeps working.
 # No keys anywhere: Capture, Event Grid delivery and Snowflake all use identities + RBAC.
 
+# tflint-ignore: azurerm_resources_missing_prevent_destroy # created for a test and deleted after it (cost); holds no data: Capture writes to the lake
 resource "azurerm_eventhub_namespace" "risk" {
   count                        = var.run_eventhub ? 1 : 0
   name                         = "evhns-${local.suffix}"
@@ -30,6 +31,7 @@ resource "azurerm_role_assignment" "capture_to_raw" {
   principal_type       = "ServicePrincipal"
 }
 
+# tflint-ignore: azurerm_resources_missing_prevent_destroy # created for a test and deleted after it (cost); holds no data: Capture writes to the lake
 resource "azurerm_eventhub" "risk_events" {
   count             = var.run_eventhub ? 1 : 0
   name              = "risk-events"
