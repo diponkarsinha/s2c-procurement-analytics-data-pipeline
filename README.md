@@ -73,8 +73,9 @@ plan every environment; a merge applies dev → test → prod, and prod waits fo
 | 3 | ESG + savings weekly batch, `MART_PHASE3`, KPIs 06, 07, 09 | done |
 | 3 | Masking, row access by region, PII tag | done, with the cost view (daily credits per warehouse) |
 | 3 | Risk stream (Snowpipe, stream, task, Snowpark merge) | done: live in dev, test and prod; live-tested (100 events → 75 rows); task suspended between stream tests to save credits |
-| 3 | Supplier history as Iceberg | done in dev: 208 rows as Iceberg (Parquet + metadata) in the lake's `iceberg/` container |
-| 3 | Private endpoint for the lake | not built: about 7 EUR a month, over the budget |
+| 3 | Supplier history as Iceberg | done in dev, test and prod: Iceberg (Parquet + metadata) in each lake's `iceberg/` container (prod 216 rows) |
+| 3 | Private endpoint and firewall for the lake | done in dev: private endpoint, firewall denies all but Azure services, Snowflake's subnets and allowed IPs (proven: outside refused, ADF and COPY INTO work); test/prod switch on with one line in `envs/{env}.tfvars` |
+| 3 | Switch off everything paid | done: only the dev private endpoint (about 7 EUR a month) is billed while idle; delete when the project ends |
 
 Step-by-step state with one line of proof per step: `docs/build/progress.md`.
 
