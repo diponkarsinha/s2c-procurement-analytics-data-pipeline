@@ -1,0 +1,35 @@
+version: 2
+
+# Built by the on-run-start hook create_governance_objects() from the vars in dbt_project.yml,
+# before any model runs, because the row access policy reads them.
+sources:
+  - name: governance
+    schema: governance
+    tables:
+      - name: company_codes
+        description: "Company code → region. Simulated companies: the region split is an assumption to sign off."
+        columns:
+          - name: company_code
+            data_tests: [unique, not_null]
+          - name: region
+            data_tests:
+              - accepted_values:
+                  arguments: {values: [EMEA, AMER, APAC]}
+      - name: region_access
+        description: "Reporter role (without _<ENV>) → region. A role that is not listed sees no rows: deny by default."
+        columns:
+          - name: role_base
+            data_tests: [unique, not_null]
+
+  # Snowflake's own usage views. They lag up to about 3 hours. Reading them needs
+  # IMPORTED PRIVILEGES on database SNOWFLAKE (snowflake/bootstrap.sql step 6, ACCOUNTADMIN).
+  - name: account_usage
+    database: snowflake
+    schema: account_usage
+    tables:
+      - name: warehouse_metering_history
+      - name: query_history
+
+models:
+  - name: cost_daily
+    description: "Credits and estimated cost per day and warehouse, with query counts and the slowest query of the day. Off until the bootstrap grant is done: dbt build --vars '{enable_cost_views: true}'."

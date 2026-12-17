@@ -20,4 +20,5 @@ Status values: `todo`, `in-progress`, `waiting-merge #PR`, `done YYYY-MM-DD`, `b
 | P2 Snowflake tuning (10M rows) | new card | todo | |
 | P3 weekly batch (ESG JSON, savings Excel → Parquet) + MART_PHASE3 | new cards | done 2026-12-17 | dev: converter `63 rows, 2 skipped, 0 rejected`; COPY `64 rows loaded`; `dbt build` `PASS=181 WARN=11 ERROR=0`; `kpi_checks.py` 11 of 11 match (06: 51 rows, 07: 55, 09: 55) |
 | P3 risk stream (Snowpipe, stream, task, Snowpark merge) | new card | in-progress | dev and test objects created; scenario test passed (insert, newer v3 wins, late v2 ignored, resend 0); left: live Event Hubs run, task resume after bootstrap step 5 |
-| P3 security, Iceberg, private endpoint | new card | todo | |
+| P3 security: masking, row access by region, PII tag, cost view | new card | done 2026-12-17 (cost view needs-you: bootstrap step 6) | dev: `security_checks.py` 8 of 8 OK (REPORTER sees `****6209`; EMEA 1000, 2000; AMER 3000, 4000; APAC 5000; regions add up); `dbt build` `PASS=190 WARN=11 ERROR=0` |
+| P3 Iceberg history, private endpoint | new card | todo | both need you: external volume consent; private endpoint costs about 7 EUR/month |

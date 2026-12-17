@@ -47,3 +47,9 @@ variable "stream_envs" {
   type        = list(string)
   default     = ["dev", "test"]
 }
+
+variable "security_envs" {
+  description = "Environments that get the regional reporter roles (row access by region). Add prod on promotion."
+  type        = list(string)
+  default     = ["dev", "test"]
+}
