@@ -14,13 +14,24 @@ Phase 1 (KPI 01, 02, 03, 11):
 
 | Step | What | Status |
 |---|---|---|
-| 1 | GitHub: repo, safety rules, board | in progress |
-| 2 | Codespace (dev container) | planned |
+| 1 | GitHub: repo, safety rules, board | done |
+| 2 | Codespace (dev container) | done (versions pinned) |
 | 3 | Azure + Terraform base | planned |
 | 4–10 | CI/CD, Azure foundation, ingestion, Snowflake, dbt, Airflow, Power BI | planned |
 
 ## Build it yourself
 Follow the Build book in order: accounts → GitHub repo and codespace → dev container → Terraform → CI/CD → Azure → ingestion → Snowflake → dbt → Airflow → Power BI. Steps already built are marked done in the status table.
+
+## Tool versions (pinned)
+| Tool | Version | Where pinned |
+|---|---|---|
+| Dev container image | `devcontainers/python:3.3.4-3.12-bookworm` (Python 3.12) | `.devcontainer/devcontainer.json` |
+| Terraform / tflint | 1.17.3 / 0.66.0 | `.devcontainer/devcontainer.json` |
+| Azure CLI | 2.94.1 | `.devcontainer/devcontainer.json` |
+| GitHub CLI | 2.108.0 | `.devcontainer/devcontainer.json` |
+| dbt-core / dbt-snowflake | 1.12.8 / 1.12.6 | `requirements-dev.txt` |
+| sqlfluff (+ dbt templater) / ruff | 4.6.0 / 0.17.7 | `requirements-dev.txt` |
+| pre-commit / duckdb / pytest | 4.7.0 / 2.0.1 / 9.2.0 | `requirements-dev.txt` |
 
 ## Repo layout
 Folders appear as the steps are built.
