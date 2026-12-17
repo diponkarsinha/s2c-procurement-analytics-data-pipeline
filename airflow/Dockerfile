@@ -15,6 +15,13 @@ COPY requirements-dbt.txt /tmp/requirements-dbt.txt
 RUN python -m venv /opt/airflow/dbt-venv \
  && /opt/airflow/dbt-venv/bin/pip install --no-cache-dir -r /tmp/requirements-dbt.txt
 
+# dbt packages (dbt_utils, dbt_expectations) installed at build time from the pinned package-lock.yml,
+# so a DAG run never downloads them. The build context "dbt" is ../dbt (docker-compose.yml); rebuild
+# the image after a change to packages.yml.
+COPY --chown=airflow:0 --from=dbt packages.yml package-lock.yml dbt_project.yml /tmp/dbt-deps/
+ENV DBT_PACKAGES_DIR=/opt/airflow/dbt_packages
+RUN cd /tmp/dbt-deps && /opt/airflow/dbt-venv/bin/dbt deps && rm -rf /tmp/dbt-deps
+
 # ---- prod (Azure Container Instances): managed identity, no Azure CLI needed ----
 FROM base AS prod
 

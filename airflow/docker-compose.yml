@@ -3,6 +3,8 @@
 x-airflow: &airflow
   build:
     context: .
+    additional_contexts:
+      dbt: ../dbt # only packages.yml, package-lock.yml and dbt_project.yml are copied (dbt deps at build time)
     target: dev
   image: s2c-airflow:3.4.1-dev
   env_file: .env

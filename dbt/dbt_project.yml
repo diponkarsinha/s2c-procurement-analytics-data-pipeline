@@ -10,6 +10,9 @@ snapshot-paths: ["snapshots"]
 test-paths: ["tests"]
 analysis-paths: ["analyses"]
 clean-targets: ["target", "dbt_packages"]
+# The Airflow image installs the packages at build time into DBT_PACKAGES_DIR, so a DAG run needs no
+# network for them; everywhere else they go to dbt_packages/ as usual.
+packages-install-path: "{{ env_var('DBT_PACKAGES_DIR', 'dbt_packages') }}"
 
 vars:
   # Business rules in one place (documented in docs/dq_rules_phase1.md and docs/kpi_definitions.md).
