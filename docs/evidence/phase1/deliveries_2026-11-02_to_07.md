@@ -4,7 +4,7 @@ Run on 2026-12-17. One `daily_delivery` run in the source repo (manual, start da
 
 | Night | DAG state | Rows loaded (COPY INTO, all RAW tables) | dbt build | Snapshot |
 |---|---|---|---|---|
-| 2026-11-02 | success | 385 (includes the first SQL watermark copy of the goods receipts) | `PASS=109 WARN=5 ERROR=0` | `SUCCESS 2` |
+| 2026-11-02 | success | 385 (305 of them goods receipts: the watermark copy took all six days of the upsert at once) | `PASS=109 WARN=5 ERROR=0` | `SUCCESS 2` |
 | 2026-11-03 | success | 73 | `PASS=109 WARN=5 ERROR=0` | `SUCCESS 2` |
 | 2026-11-04 | success | 83 | `PASS=109 WARN=5 ERROR=0` | `SUCCESS 2` |
 | 2026-11-05 | success | 78 | `PASS=109 WARN=5 ERROR=0` | `SUCCESS 2` |
