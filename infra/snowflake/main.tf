@@ -145,6 +145,9 @@ resource "snowflake_service_user" "dbt" {
   default_role      = "TRANSFORMER_DEV"
   default_warehouse = snowflake_warehouse.xs.name
   comment           = "dbt (local, CI, Airflow). Key-pair, no password."
+  # Only the role named in the session is active. With the default (secondary roles ALL) every
+  # granted role is active at once, so a dev session could also write to test and prod.
+  default_secondary_roles_option = "NONE"
 }
 
 resource "snowflake_service_user" "airflow" {
@@ -153,6 +156,9 @@ resource "snowflake_service_user" "airflow" {
   default_role      = "LOADER_DEV"
   default_warehouse = snowflake_warehouse.xs.name
   comment           = "Airflow COPY INTO and DQ logging. Key-pair, no password."
+  # Only the role named in the session is active. With the default (secondary roles ALL) every
+  # granted role is active at once, so a dev session could also write to test and prod.
+  default_secondary_roles_option = "NONE"
 }
 
 # One key per tool; the environment is chosen by role. Trade-off: fewer keys to manage,
