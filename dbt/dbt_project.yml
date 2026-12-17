@@ -51,10 +51,10 @@ models:
       +materialized: table
     history:
       # Long-term history as Iceberg tables in the environment's lake (open Parquet + metadata files).
-      # Off until bootstrap step 7 (external volume) and the Azure consent are done:
-      # dbt build --select history --vars '{enable_iceberg: true}'
+      # On in every environment: external volumes EV_S2C_DEV/TEST/PROD (bootstrap steps 7 and 8) and
+      # the Azure roles (snowflake_iceberg_writer). Switch off for one run: --vars '{enable_iceberg: false}'
       +schema: history
-      +enabled: "{{ var('enable_iceberg', false) }}"
+      +enabled: "{{ var('enable_iceberg', true) }}"
     marts:
       # Every mart: REPORTER reads it, and a table with company_code gets the region row access policy.
       +grants:
