@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 4.0"
     }
+    # Only for settings azurerm does not expose yet (Azure SQL free offer).
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.14"
+    }
   }
 
   # Partial config: names come from envs/backend.hcl, the key per environment:
@@ -17,3 +22,5 @@ provider "azurerm" {
   features {}
   storage_use_azuread = true
 }
+
+provider "azapi" {}
