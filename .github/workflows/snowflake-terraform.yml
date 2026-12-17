@@ -32,7 +32,8 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
-    environment: ${{ github.event_name == 'pull_request' && '' || 'prod-plan' }}
+    # Not "pull_request && '' || 'prod-plan'": an empty string is false in expressions, so that always gave prod-plan.
+    environment: ${{ github.event_name != 'pull_request' && 'prod-plan' || '' }}
     concurrency:
       group: terraform-snowflake
       cancel-in-progress: false
