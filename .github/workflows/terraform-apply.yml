@@ -37,6 +37,12 @@ jobs:
       run:
         working-directory: infra/azure
     steps:
+      # Secrets are masked only in the case they were stored in; Azure API errors print the
+      # subscription id in upper case (seen in a public log), so mask every case of it.
+      - name: Mask the subscription id in every case
+        run: |
+          echo "::add-mask::${ARM_SUBSCRIPTION_ID^^}"
+          echo "::add-mask::${ARM_SUBSCRIPTION_ID,,}"
       - uses: actions/checkout@v7.0.1
       - uses: hashicorp/setup-terraform@v4.0.1
         with:
