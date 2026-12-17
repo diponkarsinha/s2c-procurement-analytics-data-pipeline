@@ -37,7 +37,7 @@ alter account set resource_monitor = rm_s2c;
 --    that only ACCOUNTADMIN may grant (Terraform's TERRAFORM_ADMIN got "Insufficient privileges").
 grant execute task on account to role loader_dev;
 grant execute task on account to role loader_test;
--- grant execute task on account to role loader_prod;   -- when Phase 3 is promoted to prod
+grant execute task on account to role loader_prod;
 
 -- 6. Phase 3 cost view: ACCOUNT_USAGE lives in the shared database SNOWFLAKE; reading it needs
 --    IMPORTED PRIVILEGES, which only ACCOUNTADMIN may grant. Dev only until the view is promoted.

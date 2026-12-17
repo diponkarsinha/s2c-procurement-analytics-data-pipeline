@@ -43,9 +43,9 @@ variable "warehouse_size" {
 }
 
 variable "stream_envs" {
-  description = "Environments that get the risk stream objects (schema, notification integration, grants). Add prod on promotion."
+  description = "Environments that get the risk stream objects (schema, notification integration, grants)."
   type        = list(string)
-  default     = ["dev", "test"]
+  default     = ["dev", "test", "prod"]
 }
 
 variable "security_envs" {

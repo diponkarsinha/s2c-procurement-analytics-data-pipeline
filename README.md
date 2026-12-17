@@ -71,8 +71,8 @@ plan every environment; a merge applies dev → test → prod, and prod waits fo
 | 2 | Mock Ariba API (Azure Functions) + ADF REST pagination + Airflow task | done: 300 requests API → ADF → raw → staging in dev |
 | 2 | Tuning on 10M rows (`docs/performance_phase2.md`) | done |
 | 3 | ESG + savings weekly batch, `MART_PHASE3`, KPIs 06, 07, 09 | done |
-| 3 | Masking, row access by region, PII tag | done; cost view waits for an ACCOUNTADMIN grant |
-| 3 | Risk stream (Snowpipe, stream, task, Snowpark merge) | built, scenario-tested and live-tested (100 events → 75 rows); prod objects and task resume left |
+| 3 | Masking, row access by region, PII tag | done, with the cost view (daily credits per warehouse) |
+| 3 | Risk stream (Snowpipe, stream, task, Snowpark merge) | live in dev, test and prod; live-tested (100 events → 75 rows); task suspended between stream tests to save credits |
 | 3 | Supplier history as Iceberg | built (off); switched on after bootstrap step 7 (external volume) |
 | 3 | Private endpoint for the lake | not built: about 7 EUR a month, over the budget |
 
