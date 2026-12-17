@@ -1,0 +1,108 @@
+"""s2c_daily: one delivery day through the platform.
+
+wait for _SUCCESS → ADF ingest (files) + ADF SQL watermark copy → COPY INTO RAW →
+dbt build (tests write AUDIT.DQ_RESULTS) → check DQ results → ADF archive.
+
+Idempotent end to end: ADF overwrites raw/, COPY INTO skips loaded files, dbt MERGEs by key,
+the watermark only moves after a successful copy. Re-running a day is safe.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from airflow.providers.microsoft.azure.operators.data_factory import (
+    AzureDataFactoryRunPipelineOperator,
+)
+from airflow.providers.microsoft.azure.sensors.wasb import WasbBlobSensor
+from airflow.providers.standard.operators.bash import BashOperator
+from airflow.sdk import DAG
+from s2c import config
+from s2c.alerts import notify_failure
+
+DELIVERY = "{{ ds | replace('-', '/') }}"  # the delivery date folder, YYYY/MM/DD
+PY = "python"
+DBT = "/opt/airflow/dbt-venv/bin/dbt"
+
+default_args = {
+    "owner": "s2c",
+    "retries": 2,
+    "retry_delay": timedelta(minutes=5),
+    "on_failure_callback": notify_failure,  # after the last retry: email + SMS via Azure Monitor
+}
+
+adf = {
+    "azure_data_factory_conn_id": config.ADF_CONN_ID,
+    "resource_group_name": config.RESOURCE_GROUP,
+    "factory_name": config.FACTORY,
+    "wait_for_termination": True,
+    "deferrable": True,  # waits in the triggerer, not in a worker slot
+}
+
+with DAG(
+    dag_id="s2c_daily",
+    description="Daily S2C delivery: lake → Snowflake RAW → dbt marts, with DQ results and alerts",
+    schedule="0 6 * * *",
+    start_date=datetime(2026, 10, 31),
+    catchup=False,  # backfills are run on purpose: airflow dags backfill s2c_daily ...
+    max_active_runs=1,
+    default_args=default_args,
+    tags=["s2c", config.ENV],
+    doc_md=__doc__,
+) as dag:
+    wait_for_delivery = WasbBlobSensor(
+        task_id="wait_for_success_file",
+        wasb_conn_id=config.LAKE_CONN_ID,
+        container_name="landing",
+        blob_name=f"_deliveries/{DELIVERY}/_SUCCESS",
+        deferrable=True,
+        poke_interval=300,
+        timeout=6 * 3600,
+    )
+
+    ingest_files = AzureDataFactoryRunPipelineOperator(
+        task_id="run_adf_ingest_files",
+        pipeline_name="pl_ingest_files",
+        parameters={"date": DELIVERY},
+        **adf,
+    )
+
+    copy_sql = AzureDataFactoryRunPipelineOperator(
+        task_id="run_adf_copy_sql",
+        pipeline_name="pl_copy_sql_incremental",
+        parameters={"table": "goods_receipts", "watermark_column": "updated_at"},
+        **adf,
+    )
+
+    copy_into_raw = BashOperator(
+        task_id="copy_into_raw",
+        bash_command=f"{PY} {config.REPO}/scripts/snowflake_sql.py --env {config.ENV} --file 03_copy_into_raw.sql",
+    )
+
+    dbt_build = BashOperator(
+        task_id="dbt_build",
+        bash_command=f"cd {config.REPO}/dbt && {DBT} deps --quiet && {DBT} build --target {config.ENV}",
+        env={"DBT_PROFILES_DIR": f"{config.REPO}/dbt"},
+        append_env=True,
+    )
+
+    check_dq = BashOperator(
+        task_id="store_dq_results",
+        bash_command=f"{PY} {config.REPO}/scripts/dq_summary.py --env {config.ENV}",
+    )
+
+    archive = AzureDataFactoryRunPipelineOperator(
+        task_id="run_adf_archive",
+        pipeline_name="pl_archive",
+        parameters={"date": DELIVERY},
+        **adf,
+    )
+
+    (
+        wait_for_delivery
+        >> [ingest_files, copy_sql]
+        >> copy_into_raw
+        >> dbt_build
+        >> check_dq
+        >> archive
+    )
