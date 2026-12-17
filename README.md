@@ -68,12 +68,12 @@ plan every environment; a merge applies dev → test → prod, and prod waits fo
 | 1 | dbt (staging, golden supplier, DQ, KPIs 01, 02, 03, 11), Airflow `s2c_daily` with alerts | done |
 | 1 | Power BI spec + KPI checks; 7 generated nights all green | done; **prod go-live left** |
 | 2 | Ariba sourcing files, `MART_PHASE2`, KPIs 04, 05, 08, 10, slim CI, contracts on marts | done |
-| 2 | Mock Ariba API (Azure Functions) + ADF REST pagination + Airflow task | in review |
-| 2 | Tuning on 10M rows (`docs/performance_phase2.md`) | in review |
+| 2 | Mock Ariba API (Azure Functions) + ADF REST pagination + Airflow task | done: 300 requests API → ADF → raw → staging in dev |
+| 2 | Tuning on 10M rows (`docs/performance_phase2.md`) | done |
 | 3 | ESG + savings weekly batch, `MART_PHASE3`, KPIs 06, 07, 09 | done |
 | 3 | Masking, row access by region, PII tag | done; cost view waits for an ACCOUNTADMIN grant |
 | 3 | Risk stream (Snowpipe, stream, task, Snowpark merge) | built and scenario-tested; live Event Hubs run left |
-| 3 | Supplier history as Iceberg | in review; waits for the external volume |
+| 3 | Supplier history as Iceberg | built (off); switched on after bootstrap step 7 (external volume) |
 | 3 | Private endpoint for the lake | not built: about 7 EUR a month, over the budget |
 
 Step-by-step state with one line of proof per step: `docs/build/progress.md`.
