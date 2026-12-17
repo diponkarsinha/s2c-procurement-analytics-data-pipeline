@@ -11,6 +11,21 @@
 -- Spend fact: one row per PO line (grain = po_line_key). Idempotent MERGE by key.
 -- Incremental: lines loaded since the last run, plus lines whose EUR value used a carried-forward
 -- rate (the real rate may have arrived since: late data is reprocessed, not frozen).
+-- Tuning (docs/performance_phase2.md): both watermarks are read once, before the MERGE, and passed
+-- in as literals. Reading {{ this }} inside the MERGE made Snowflake compile the row access policy
+-- once per subquery: compile time was ~90% of the statement.
+{% if is_incremental() and execute %}
+    {% set wm = run_query(
+        "select to_varchar(coalesce(max(loaded_at), '1900-01-01'::timestamp_ltz), 'YYYY-MM-DD HH24:MI:SS.FF9 TZHTZM'),"
+        ~ " to_varchar(coalesce(max(built_at), '1900-01-01'::timestamp_ltz), 'YYYY-MM-DD HH24:MI:SS.FF9 TZHTZM')"
+        ~ " from " ~ this
+    ) %}
+    {% set max_loaded_at = wm.columns[0].values()[0] %}
+    {% set max_built_at = wm.columns[1].values()[0] %}
+{% else %}
+    {% set max_loaded_at = '1900-01-01 00:00:00.000000000 +0000' %}
+    {% set max_built_at = '1900-01-01 00:00:00.000000000 +0000' %}
+{% endif %}
 select
     po_line_key,
     po_number,
@@ -47,17 +62,17 @@ from {{ ref('int_po_lines__checked') }}
 where dq_error_rule is null
 {% if is_incremental() %}
   and (
-      loaded_at > (select coalesce(max(loaded_at), '1900-01-01'::timestamp_ltz) from {{ this }})
+      loaded_at > '{{ max_loaded_at }}'::timestamp_ltz
       or is_fx_carried_forward
       -- reference data that changes after the line was loaded: a revised monthly rate (treasury
       -- re-sends the month while it runs) or a contract that changed (a draft activated, a term moved)
       or order_month in (
           select rate_month from {{ ref('stg_sap__fx_rates') }}
-          where loaded_at > (select coalesce(max(built_at), '1900-01-01'::timestamp_ltz) from {{ this }})
+          where loaded_at > '{{ max_built_at }}'::timestamp_ltz
       )
       or contract_id in (
           select contract_id from {{ ref('stg_ariba__contracts') }}
-          where loaded_at > (select coalesce(max(built_at), '1900-01-01'::timestamp_ltz) from {{ this }})
+          where loaded_at > '{{ max_built_at }}'::timestamp_ltz
       )
   )
 {% endif %}
