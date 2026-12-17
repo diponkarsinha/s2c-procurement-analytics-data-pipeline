@@ -89,8 +89,10 @@ resource "azurerm_eventgrid_system_topic" "lake" {
   }
 }
 
+# Account scope, not queue scope: with the role on the queue only, Event Grid's delivery check failed
+# ("Managed Identity Authorization Error", twice, minutes apart). The role only sends messages to queues.
 resource "azurerm_role_assignment" "eventgrid_to_queue" {
-  scope                = azurerm_storage_queue.snowpipe_risk.resource_manager_id
+  scope                = azurerm_storage_account.lake.id
   role_definition_name = "Storage Queue Data Message Sender"
   principal_id         = azurerm_eventgrid_system_topic.lake.identity[0].principal_id
   principal_type       = "ServicePrincipal"
@@ -123,7 +125,7 @@ resource "azurerm_eventgrid_system_topic_event_subscription" "risk_capture" {
 # integration's; see the risk_notification_app output of infra/snowflake).
 resource "azurerm_role_assignment" "snowflake_queue" {
   count                = var.snowflake_queue_app_object_id == "" ? 0 : 1
-  scope                = azurerm_storage_queue.snowpipe_risk.resource_manager_id
+  scope                = azurerm_storage_queue.snowpipe_risk.id
   role_definition_name = "Storage Queue Data Contributor"
   principal_id         = var.snowflake_queue_app_object_id
   principal_type       = "ServicePrincipal"
