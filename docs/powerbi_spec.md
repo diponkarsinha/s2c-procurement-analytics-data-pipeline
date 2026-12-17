@@ -384,3 +384,21 @@ Last Risk Event At = MAX ( RISK_CURRENT[EVENT_TIME] )
 | 09 ESG coverage | `sql/checks/kpi_09_esg_coverage.sql` |
 
 `python scripts/kpi_checks.py --env dev` runs all 11 checks.
+
+## 14. Row-level security by region
+
+New table `MART_PHASE1.DIM_COMPANY` (Import): `COMPANY_CODE`, `COMPANY_NAME`, `COUNTRY_CODE`, `REGION`. Relationship `FCT_SPEND[COMPANY_CODE]` → `DIM_COMPANY[COMPANY_CODE]` (many-to-one). The same for `FCT_INVOICE_MATCH` and the Phase 3 KPI tables if they are loaded.
+
+A small user → region table is kept in the Power BI service (an Excel file or a Dataverse list owned by the business, not in Snowflake): `USER_REGION[USER_EMAIL]`, `USER_REGION[REGION]`, where region `ALL` means every region.
+
+Roles (Modeling → Manage roles):
+
+| Role | Table | DAX filter |
+|---|---|---|
+| Regional | `DIM_COMPANY` | `VAR r = LOOKUPVALUE ( USER_REGION[REGION], USER_REGION[USER_EMAIL], USERPRINCIPALNAME () ) RETURN r = "ALL" \|\| DIM_COMPANY[REGION] = r` |
+
+Every user is added to the `Regional` role in the service. A user who is not in `USER_REGION` gets a blank region and sees nothing, which is the same deny-by-default as the Snowflake policy.
+
+Test it in the service with "View as role" and another user's email; the totals per region must match `python scripts/security_checks.py` (EMEA, AMER and APAC add up to the total).
+
+The live risk tile (`RISK_CURRENT`, DirectQuery) has no company code: risk is per supplier, so it is not filtered by region.

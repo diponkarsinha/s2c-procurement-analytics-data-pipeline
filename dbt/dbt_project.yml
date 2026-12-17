@@ -18,6 +18,20 @@ vars:
   reporting_currency: EUR
   high_financial_risk: 7         # KPI 07: financial risk score (1-10) at or above this is high risk
   low_ecovadis_score: 45         # KPI 07: EcoVadis score below this is high risk
+  # Row access by region (macros/governance.sql builds GOVERNANCE.COMPANY_CODES and REGION_ACCESS
+  # from these lists on every run). Simulated companies: the region split is an assumption to sign off.
+  company_codes:
+    - ["1000", "S2C Pharma GmbH", "DE", "EMEA"]
+    - ["2000", "S2C MedTech AG", "CH", "EMEA"]
+    - ["3000", "S2C Pharma Inc", "US", "AMER"]
+    - ["4000", "S2C Diagnostics Ltda", "BR", "AMER"]
+    - ["5000", "S2C Asia Pte Ltd", "SG", "APAC"]
+  # Reporter role (without the _<ENV> suffix) → region it may see. A role not listed sees no rows.
+  region_access:
+    - ["REPORTER", "ALL"]
+    - ["REPORTER_EMEA", "EMEA"]
+    - ["REPORTER_AMER", "AMER"]
+    - ["REPORTER_APAC", "APAC"]
 
 models:
   s2c:
@@ -31,19 +45,20 @@ models:
     core:
       +schema: core
       +materialized: table
+      +post-hook: ["{{ protect_pii_columns() }}"]  # mask + tag columns with meta pii: true
     quarantine:
       +schema: quarantine
       +materialized: table
     marts:
+      # Every mart: REPORTER reads it, and a table with company_code gets the region row access policy.
+      +grants:
+        select: ["REPORTER_{{ target.name | upper }}"]
+      +post-hook:
+        - "grant usage on schema {{ this.database }}.{{ this.schema }} to role REPORTER_{{ target.name | upper }}"
+        - "{{ secure_by_region() }}"
       phase1:
         +schema: mart_phase1
         +materialized: table
-        +grants:
-          select: ["REPORTER_{{ target.name | upper }}"]
-        # dbt grants SELECT on each model but never USAGE on its schema; without USAGE the
-        # SELECT is useless. Re-granting is a no-op, so the hook is safe on every run.
-        +post-hook:
-          - "grant usage on schema {{ this.database }}.{{ this.schema }} to role REPORTER_{{ target.name | upper }}"
       phase2:
         +schema: mart_phase2
         +materialized: table
@@ -52,10 +67,6 @@ models:
         +schema: mart_phase3
         +materialized: table
         +contract: {enforced: true}
-        +grants:
-          select: ["REPORTER_{{ target.name | upper }}"]
-        +post-hook:
-          - "grant usage on schema {{ this.database }}.{{ this.schema }} to role REPORTER_{{ target.name | upper }}"
 
 snapshots:
   s2c:
@@ -68,6 +79,7 @@ data_tests:
 
 on-run-start:
   - "{{ create_dq_results_table() }}"
+  - "{{ create_governance_objects() }}"
 
 on-run-end:
   - "{{ log_dq_results(results) }}"

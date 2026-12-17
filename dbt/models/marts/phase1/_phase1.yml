@@ -74,8 +74,14 @@ models:
           - dbt_expectations.expect_column_values_to_be_between:
               arguments: {min_value: 0, max_value: 1}
 
+  - name: rpt_dim_company
+    description: "Company code with region (alias DIM_COMPANY in MART_PHASE1), for Power BI row-level security."
+    columns:
+      - name: company_code
+        data_tests: [unique, not_null]
+
   - name: rpt_dim_supplier
-    description: Reporting view of dim_supplier without bank details (alias DIM_SUPPLIER in MART_PHASE1).
+    description: "Reporting view of dim_supplier (alias DIM_SUPPLIER in MART_PHASE1). IBAN is masked to its last 4 characters for every role except the builder, by the policy on CORE.DIM_SUPPLIER."
     columns:
       - name: supplier_key
         data_tests: [unique, not_null]

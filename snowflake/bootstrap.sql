@@ -39,5 +39,10 @@ grant execute task on account to role loader_dev;
 grant execute task on account to role loader_test;
 -- grant execute task on account to role loader_prod;   -- when Phase 3 is promoted to prod
 
+-- 6. Phase 3 cost view: ACCOUNT_USAGE lives in the shared database SNOWFLAKE; reading it needs
+--    IMPORTED PRIVILEGES, which only ACCOUNTADMIN may grant. Dev only until the view is promoted.
+--    Then: dbt build --target dev --select cost_daily --vars '{enable_cost_views: true}'
+grant imported privileges on database snowflake to role transformer_dev;
+
 -- 4. Check: prints the account identifier (keep it out of GitHub; it goes in a GitHub secret).
 select current_organization_name() || '-' || current_account_name() as account_identifier;
