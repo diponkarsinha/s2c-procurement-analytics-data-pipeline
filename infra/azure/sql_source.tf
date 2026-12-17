@@ -7,7 +7,7 @@ resource "azurerm_mssql_server" "source" {
   count                         = var.create_sql_source ? 1 : 0
   name                          = "sql-s2c-source"
   resource_group_name           = azurerm_resource_group.main.name
-  location                      = var.location
+  location                      = var.sql_location
   version                       = "12.0"
   minimum_tls_version           = "1.2"
   public_network_access_enabled = true
@@ -19,6 +19,9 @@ resource "azurerm_mssql_server" "source" {
     object_id                   = var.admin_object_id
     azuread_authentication_only = true
   }
+
+  # The allowed-locations policy must list sql_location before the server is created.
+  depends_on = [azurerm_subscription_policy_assignment.allowed_locations]
 
   # Holds the source data the pipelines read: deleting it must be a deliberate code change.
   lifecycle {
@@ -42,7 +45,7 @@ resource "azapi_resource" "source_db" {
   type      = "Microsoft.Sql/servers/databases@2025-01-01"
   name      = "sqldb-s2c-source"
   parent_id = azurerm_mssql_server.source[0].id
-  location  = var.location
+  location  = var.sql_location
   tags      = merge(local.tags, { role = "mock-source" })
 
   body = {
