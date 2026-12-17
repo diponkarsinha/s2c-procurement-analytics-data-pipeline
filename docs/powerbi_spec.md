@@ -39,6 +39,7 @@ Facts in the middle, dimensions around them. All relationships are many-to-one, 
 | `DIM_CONTRACT` | dimension | one contract | `CONTRACT_ID` |
 | `DQ_RESULTS` | standalone (page 4) | one test per run | `RUN_ID`, `TEST_NAME` |
 | `PO_LINES_QUARANTINE` | standalone (page 4) | one quarantined PO line | `PO_LINE_KEY` |
+| `CONTRACTS_QUARANTINE` | standalone (page 4) | one quarantined contract | `CONTRACT_ID` |
 
 | From (many) | To (one) | Active |
 |---|---|---|
@@ -130,6 +131,9 @@ CALCULATE ( COUNTROWS ( DQ_RESULTS ), DQ_RESULTS[STATUS] = "warn" )
 Quarantined PO Lines =
 COUNTROWS ( PO_LINES_QUARANTINE )
 
+Quarantined Contracts =
+COUNTROWS ( CONTRACTS_QUARANTINE )
+
 Lines With Warning =
 CALCULATE ( COUNTROWS ( FCT_SPEND ), FCT_SPEND[HAS_DQ_WARNING] = TRUE () )
 ```
@@ -153,10 +157,11 @@ Power BI and 0 in the KPI table. That is the only expected difference.
 | 3 Price variance (KPI 03) | cards | `Price Variance EUR`, `Price Variance %`, `Compared Spend EUR` |
 | | column chart | axis `DIM_DATE[YEAR_MONTH]`; value `Price Variance EUR` |
 | | table | `DIM_CONTRACT[CONTRACT_TITLE]`, `DIM_SUPPLIER[SUPPLIER_NAME]`, `Price Variance EUR`, `Price Variance %` |
-| 4 Data quality + PO-invoice match (KPI 11) | cards | `PO Invoice Match %`, `Quarantined PO Lines`, `DQ Tests Failed`, `DQ Warnings` |
+| 4 Data quality + PO-invoice match (KPI 11) | cards | `PO Invoice Match %`, `Quarantined PO Lines`, `Quarantined Contracts`, `DQ Tests Failed`, `DQ Warnings` |
 | | stacked bar | axis `FCT_INVOICE_MATCH[MATCH_STATUS]`; value `Invoiced PO Lines` |
 | | table | `DQ_RESULTS[RULE_ID]`, `SEVERITY`, `STATUS`, `FAILED_ROWS`, `REASON`, `CHECKED_AT` (filter: latest `RUN_ID`) |
 | | table | `PO_LINES_QUARANTINE[RULE_ID]`, `REASON`, count of `PO_LINE_KEY` |
+| | table | `CONTRACTS_QUARANTINE[CONTRACT_ID]`, `RULE_ID`, `REASON` |
 
 Every page also gets a text box with "Data as of" = max `FCT_SPEND[LOADED_AT]`.
 

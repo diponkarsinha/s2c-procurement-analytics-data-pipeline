@@ -31,6 +31,8 @@ valid_contracts as (
     select contract_id, vat_number, category_id, start_date, end_date
     from staging.stg_ariba__contracts
     where not is_deleted and contract_status <> 'Draft'
+      -- quarantined contracts (ARC_CATEGORY_EXISTS) never reach DIM_CONTRACT
+      and category_id in (select category_id from staging.stg_ref__categories)
 ),
 
 on_contract as (

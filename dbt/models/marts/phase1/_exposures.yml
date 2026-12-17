@@ -26,4 +26,4 @@ exposures:
     type: dashboard
     maturity: low
     owner: {name: Diponkar Sinha}
-    depends_on: [ref('fct_invoice_match'), ref('rpt_dq_results'), ref('rpt_po_lines_quarantine'), ref('rpt_dim_date')]
+    depends_on: [ref('fct_invoice_match'), ref('rpt_dq_results'), ref('rpt_po_lines_quarantine'), ref('rpt_contracts_quarantine'), ref('rpt_dim_date')]

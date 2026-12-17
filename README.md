@@ -20,10 +20,10 @@ Phase 1 (KPI 01, 02, 03, 11):
 | 4 | CI/CD: OIDC, environments, plan on PR, apply dev → test → prod | done |
 | 5 | Azure foundation: Key Vault (RBAC), Log Analytics, alert email, Data Lake (landing, raw, quarantine, archive) | done |
 | 6 | Sources + ingestion: contracts, AzCopy delivery, ADF checks → raw/ or quarantine/, SQL watermark copy | done |
-| 7 | Snowflake: roles, key-pair users, storage integration, RAW tables, COPY INTO | in review, waits for the one-time bootstrap |
-| 8 | dbt: staging, golden supplier, DQ with quarantine, KPIs 01/02/03/11 | in review |
+| 7 | Snowflake: roles, key-pair users, storage integration, RAW tables, COPY INTO | done |
+| 8 | dbt: staging, golden supplier, DQ with quarantine, KPIs 01/02/03/11 | done |
 | 9 | Airflow: `s2c_daily` DAG with retries and alerts | in review |
-| 10 | Power BI spec + KPI check queries (`docs/powerbi_spec.md`, `sql/checks/`) | in progress |
+| 10 | Power BI spec + KPI check queries (`docs/powerbi_spec.md`, `sql/checks/`) | spec and KPI checks done; go-live week left |
 
 ## Build it yourself
 Follow the Build book in order: accounts → GitHub repo and codespace → dev container → Terraform → CI/CD → Azure → ingestion → Snowflake → dbt → Airflow → Power BI. Steps already built are marked done in the status table.

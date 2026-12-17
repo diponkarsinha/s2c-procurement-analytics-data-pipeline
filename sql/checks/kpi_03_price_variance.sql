@@ -59,6 +59,8 @@ pairs as (
        and k.order_date between c.start_date and c.end_date
        and not c.is_deleted
        and c.contract_status <> 'Draft'
+       -- quarantined contracts (ARC_CATEGORY_EXISTS) never reach DIM_CONTRACT
+       and c.category_id in (select category_id from staging.stg_ref__categories)
     inner join contract_price as cp
         on k.contract_id = cp.contract_id and k.material_group = cp.material_group
 ),
