@@ -29,8 +29,8 @@ models:
           arguments:
             expression: "quantity > 0"
           config:
-            severity: error
-            meta: {rule_id: POI_QTY_POSITIVE, reason: "zero or negative order quantity"}
+            severity: warn
+            meta: {rule_id: POI_QTY_POSITIVE, reason: "zero or negative order quantity; PO line quarantined"}
 
   - name: stg_sap__invoices
     columns:
@@ -117,8 +117,8 @@ models:
               name: arc_category_exists
               arguments: {to: ref('stg_ref__categories'), field: category_id}
               config:
-                severity: error
-                meta: {rule_id: ARC_CATEGORY_EXISTS, reason: "contract category not in the taxonomy"}
+                severity: warn
+                meta: {rule_id: ARC_CATEGORY_EXISTS, reason: "contract category not in the taxonomy; contract quarantined"}
       - name: has_nonstandard_auto_renew
         data_tests:
           - accepted_values:
@@ -132,8 +132,8 @@ models:
           name: arc_dates_order
           arguments: {expression: "end_date >= start_date"}
           config:
-            severity: error
-            meta: {rule_id: ARC_DATES_ORDER, reason: "contract ends before it starts"}
+            severity: warn
+            meta: {rule_id: ARC_DATES_ORDER, reason: "contract ends before it starts; contract quarantined"}
 
   - name: stg_sql__goods_receipts
     columns:

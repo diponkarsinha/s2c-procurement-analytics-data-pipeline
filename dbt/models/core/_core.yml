@@ -36,9 +36,25 @@ models:
         data_tests: [unique, not_null]
 
   - name: dim_contract
+    description: Clean contracts only; rule breakers are in QUARANTINE.CONTRACTS_QUARANTINE.
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: arc_dates_order_in_dim
+          arguments: {expression: "end_date >= start_date"}
+          config:
+            severity: error
+            meta: {rule_id: ARC_DATES_ORDER, reason: "a contract that ends before it starts reached dim_contract (quarantine filter broken)"}
     columns:
       - name: contract_id
         data_tests: [unique, not_null]
+      - name: category_id
+        data_tests:
+          - relationships:
+              name: arc_category_exists_in_dim
+              arguments: {to: ref('dim_category'), field: category_id}
+              config:
+                severity: error
+                meta: {rule_id: ARC_CATEGORY_EXISTS, reason: "a contract with an unknown category reached dim_contract (quarantine filter broken)"}
       - name: is_supplier_matched
         data_tests:
           - accepted_values:
