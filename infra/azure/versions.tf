@@ -1,0 +1,19 @@
+terraform {
+  required_version = ">= 1.17.0, < 2.0.0"
+
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 4.0"
+    }
+  }
+
+  # Partial config: names come from envs/backend.hcl, the key per environment:
+  # terraform init -backend-config=envs/backend.hcl -backend-config="key=azure-dev.tfstate"
+  backend "azurerm" {}
+}
+
+provider "azurerm" {
+  features {}
+  storage_use_azuread = true
+}
