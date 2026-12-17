@@ -96,9 +96,20 @@ with DAG(
         bash_command=f"{PY} {config.REPO}/scripts/snowflake_sql.py --env {config.ENV} --file 03_copy_into_raw.sql",
     )
 
+    # dbt packages come with the image (DBT_PACKAGES_DIR), so no `dbt deps` and no download at run time.
     dbt_build = BashOperator(
         task_id="dbt_build",
-        bash_command=f"cd {config.REPO}/dbt && {DBT} deps --quiet && {DBT} build --target {config.ENV}",
+        bash_command=f"cd {config.REPO}/dbt && {DBT} build --target {config.ENV}",
+        env={"DBT_PROFILES_DIR": f"{config.REPO}/dbt"},
+        append_env=True,
+    )
+
+    # Freshness of RAW after the load (thresholds in dbt/models/staging/_sources.yml). An error fails this
+    # task, which alerts like any other failure; it runs beside the build, so the data that did arrive is
+    # still built. A warning only shows in the task log.
+    source_freshness = BashOperator(
+        task_id="dbt_source_freshness",
+        bash_command=f"cd {config.REPO}/dbt && {DBT} source freshness --target {config.ENV}",
         env={"DBT_PROFILES_DIR": f"{config.REPO}/dbt"},
         append_env=True,
     )
@@ -124,3 +135,4 @@ with DAG(
         >> check_dq
         >> archive
     )
+    copy_into_raw >> source_freshness
