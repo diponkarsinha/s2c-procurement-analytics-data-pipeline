@@ -16,8 +16,9 @@ Phase 1 (KPI 01, 02, 03, 11):
 |---|---|---|
 | 1 | GitHub: repo, safety rules, board | done |
 | 2 | Codespace (dev container) | done (versions pinned) |
-| 3 | Azure + Terraform base | built, waiting for first apply |
-| 4–10 | CI/CD, Azure foundation, ingestion, Snowflake, dbt, Airflow, Power BI | planned |
+| 3 | Azure + Terraform base | done (dev applied; test/prod via CI) |
+| 4 | CI/CD: OIDC, environments, plan on PR, apply dev → test → prod | built |
+| 5–10 | Azure foundation, ingestion, Snowflake, dbt, Airflow, Power BI | planned |
 
 ## Build it yourself
 Follow the Build book in order: accounts → GitHub repo and codespace → dev container → Terraform → CI/CD → Azure → ingestion → Snowflake → dbt → Airflow → Power BI. Steps already built are marked done in the status table.
@@ -34,6 +35,8 @@ Follow the Build book in order: accounts → GitHub repo and codespace → dev c
 | pre-commit / duckdb / pytest | 4.7.0 / 2.0.1 / 9.2.0 | `requirements-dev.txt` |
 | Terraform azurerm provider | 4.81.0 (`~> 4.0`) | `infra/azure/.terraform.lock.hcl` |
 | tflint azurerm ruleset | 0.33.0 | `infra/azure/.tflint.hcl` |
+| GitHub Actions | checkout v7.0.1, setup-terraform v4.0.1, setup-tflint v6.3.2, setup-python v7.1.0 | `.github/workflows/` |
+| pre-commit hooks | pre-commit-hooks v6.0.0, pre-commit-terraform v1.110.0, ruff-pre-commit v0.17.7 | `.pre-commit-config.yaml` |
 
 ## Repo layout
 Folders appear as the steps are built.

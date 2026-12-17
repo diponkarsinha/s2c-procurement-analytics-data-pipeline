@@ -1,0 +1,28 @@
+# Run once: pre-commit install. CI runs the same hooks (workflow "checks").
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+      - id: detect-private-key
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.110.0
+    hooks:
+      - id: terraform_fmt
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: no-plan-or-state-files
+        name: no Terraform plan or state files
+        entry: plan and state files hold secrets in plain text; do not commit them
+        language: fail
+        files: '(^|/)(tfplan[^/]*|[^/]*\.tfplan|[^/]*\.tfstate(\.[^/]*)?)$'
+# sqlfluff (Snowflake dialect, dbt templater) is added with the dbt project in Step 8.
