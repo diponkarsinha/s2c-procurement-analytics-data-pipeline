@@ -55,6 +55,9 @@ jobs:
   apply-dev:
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/terraform-apply.yml
+    permissions:
+      id-token: write
+      contents: read
     with:
       env: dev
     secrets: inherit
@@ -62,6 +65,9 @@ jobs:
   apply-test:
     needs: apply-dev
     uses: ./.github/workflows/terraform-apply.yml
+    permissions:
+      id-token: write
+      contents: read
     with:
       env: test
     secrets: inherit
@@ -69,6 +75,9 @@ jobs:
   apply-prod:
     needs: apply-test
     uses: ./.github/workflows/terraform-apply.yml
+    permissions:
+      id-token: write
+      contents: read
     with:
       env: prod
     secrets: inherit
