@@ -1,15 +1,15 @@
 {
   "name": "s2c-data-platform",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "image": "mcr.microsoft.com/devcontainers/python:3.3.4-3.12-bookworm",
   "features": {
-    "ghcr.io/devcontainers/features/terraform:1": {},
-    "ghcr.io/devcontainers/features/azure-cli:1": {},
-    "ghcr.io/devcontainers/features/github-cli:1": {},
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    "ghcr.io/devcontainers/features/terraform:1.5.1": {"version": "1.17.3", "tflint": "0.66.0"},
+    "ghcr.io/devcontainers/features/azure-cli:1.3.0": {"version": "2.94.1"},
+    "ghcr.io/devcontainers/features/github-cli:1.1.3": {"version": "2.108.0"},
+    "ghcr.io/devcontainers/features/docker-in-docker:4.1.4": {}
   },
-  "postCreateCommand": "pip install --user dbt-snowflake pre-commit sqlfluff ruff && terraform -version && az version && dbt --version",
+  "postCreateCommand": "pip install --user -r requirements-dev.txt && terraform -version && tflint --version && az version && dbt --version",
   "customizations": {
-    "vscode": {"extensions": ["hashicorp.terraform","ms-python.python","innoverio.vscode-dbt-power-user","ms-azuretools.vscode-docker"]},
+    "vscode": {"extensions": ["hashicorp.terraform", "ms-python.python", "innoverio.vscode-dbt-power-user", "ms-azuretools.vscode-docker"]},
     "codespaces": {"repositories": {"diponkarsinha/s2c-source-contract-data-systems": {"permissions": {"contents": "write", "pull_requests": "write"}}}}
   }
 }
