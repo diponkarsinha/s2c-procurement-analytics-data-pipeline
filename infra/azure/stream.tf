@@ -31,6 +31,15 @@ resource "azurerm_role_assignment" "capture_to_raw" {
   principal_type       = "ServicePrincipal"
 }
 
+# A new role assignment takes a few minutes to work. Creating the hub at once failed with
+# "Error returned from 'BlobContainer' when making a test call ... not authorized" (Capture checks
+# its access while the hub is created). Waits only when the role is new, not on every apply.
+resource "time_sleep" "capture_role_propagation" {
+  count           = var.run_eventhub ? 1 : 0
+  create_duration = "180s"
+  triggers        = { role = azurerm_role_assignment.capture_to_raw[0].id }
+}
+
 # tflint-ignore: azurerm_resources_missing_prevent_destroy # created for a test and deleted after it (cost); holds no data: Capture writes to the lake
 resource "azurerm_eventhub" "risk_events" {
   count             = var.run_eventhub ? 1 : 0
@@ -55,7 +64,7 @@ resource "azurerm_eventhub" "risk_events" {
     }
   }
 
-  depends_on = [azurerm_role_assignment.capture_to_raw]
+  depends_on = [time_sleep.capture_role_propagation]
 }
 
 # Who may send events: the owner (tests from the codespace) and the source repo's delivery identity.
