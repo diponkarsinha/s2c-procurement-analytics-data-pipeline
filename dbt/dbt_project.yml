@@ -38,6 +38,10 @@ models:
         +materialized: table
         +grants:
           select: ["REPORTER_{{ target.name | upper }}"]
+        # dbt grants SELECT on each model but never USAGE on its schema; without USAGE the
+        # SELECT is useless. Re-granting is a no-op, so the hook is safe on every run.
+        +post-hook:
+          - "grant usage on schema {{ this.database }}.{{ this.schema }} to role REPORTER_{{ target.name | upper }}"
 
 snapshots:
   s2c:

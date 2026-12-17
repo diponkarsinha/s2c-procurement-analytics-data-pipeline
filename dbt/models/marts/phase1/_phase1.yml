@@ -74,6 +74,17 @@ models:
           - dbt_expectations.expect_column_values_to_be_between:
               arguments: {min_value: 0, max_value: 1}
 
+  - name: rpt_dim_supplier
+    description: Reporting view of dim_supplier without bank details (alias DIM_SUPPLIER in MART_PHASE1).
+    columns:
+      - name: supplier_key
+        data_tests: [unique, not_null]
+  - name: rpt_dim_date
+    description: Reporting view of dim_date (alias DIM_DATE).
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
 unit_tests:
   - name: kpi_01_counts_only_valid_contract_spend
     description: Contract spend / total spend, deleted lines excluded.

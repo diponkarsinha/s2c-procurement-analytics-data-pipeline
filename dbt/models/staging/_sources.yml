@@ -4,8 +4,8 @@ sources:
   - name: raw
     description: Files as delivered, loaded by COPY INTO (snowflake/sql/03_copy_into_raw.sql). Text and VARIANT only.
     schema: raw
-    loaded_at_field: _loaded_at
     config:
+      loaded_at_field: _loaded_at
       freshness:  # rule ALL_FRESHNESS
         warn_after: {count: 26, period: hour}
         error_after: {count: 50, period: hour}
