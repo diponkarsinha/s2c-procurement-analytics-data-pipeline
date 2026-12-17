@@ -28,9 +28,9 @@ jobs:
       TF_VAR_snowflake_app_object_id: ${{ vars.SNOWFLAKE_APP_OBJECT_ID }}
       TF_VAR_ingest_principal_id: ${{ vars.INGEST_OBJECT_ID }}
       TF_VAR_snowflake_queue_app_object_id: ${{ vars.SNOWFLAKE_QUEUE_APP_OBJECT_ID }}
-      # Lake firewall: Snowflake's subnets (same for every environment, one account) and the owner's IP.
+      # Lake firewall: Snowflake's subnets (same for every environment, one account). People open it
+      # for their own IP with scripts/lake_firewall.sh, so no IP list is kept in GitHub.
       TF_VAR_snowflake_subnet_ids: ${{ vars.SNOWFLAKE_SUBNET_IDS || '[]' }}
-      TF_VAR_lake_allowed_ips: ${{ secrets.LAKE_ALLOWED_IPS || '[]' }}
       TF_IN_AUTOMATION: "true"
     defaults:
       run:

@@ -145,7 +145,7 @@ variable "lake_firewall" {
 }
 
 variable "lake_allowed_ips" {
-  description = "Public IPs (no CIDR smaller than /30) allowed through the lake firewall, e.g. the owner's. From the GitHub secret LAKE_ALLOWED_IPS (JSON list), never in a tfvars file."
+  description = "Public IPs (no CIDR smaller than /30) allowed through the lake firewall, e.g. the owner's. Empty by default: open the firewall for one machine with scripts/lake_firewall.sh instead."
   type        = list(string)
   default     = []
   sensitive   = true
