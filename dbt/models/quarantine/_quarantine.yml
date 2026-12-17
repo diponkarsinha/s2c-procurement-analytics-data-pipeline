@@ -1,0 +1,11 @@
+version: 2
+models:
+  - name: po_lines_quarantine
+    description: PO lines that break an error rule (rule_id, reason). They are not in fct_spend.
+    columns:
+      - name: po_line_key
+        data_tests: [unique, not_null]
+      - name: rule_id
+        data_tests:
+          - accepted_values:
+              arguments: {values: [POI_SUPPLIER_EXISTS, POI_QTY_POSITIVE, POI_FX_AVAILABLE]}

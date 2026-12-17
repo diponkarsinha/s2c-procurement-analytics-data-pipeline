@@ -1,0 +1,64 @@
+version: 2
+
+models:
+  - name: dim_supplier
+    description: Golden supplier record, one row per VAT number.
+    columns:
+      - name: supplier_key
+        data_tests: [unique, not_null]
+      - name: vat_number
+        data_tests: [unique]
+      - name: has_duplicate_sap_records
+        data_tests:
+          - accepted_values:
+              name: sup_vat_shared
+              arguments: {values: [false]}
+              config:
+                severity: warn
+                meta: {rule_id: SUP_VAT_SHARED, reason: "several SAP supplier numbers share one VAT (merged in the golden record)"}
+      - name: iban
+        config:
+          meta: {pii: true}
+
+  - name: supplier_xref
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [source_system, source_supplier_id]}
+
+  - name: dim_category
+    columns:
+      - name: category_id
+        data_tests: [unique, not_null]
+
+  - name: dim_cost_center
+    columns:
+      - name: cost_center_id
+        data_tests: [unique, not_null]
+
+  - name: dim_contract
+    columns:
+      - name: contract_id
+        data_tests: [unique, not_null]
+      - name: is_supplier_matched
+        data_tests:
+          - accepted_values:
+              name: arc_supplier_match
+              arguments: {values: [true]}
+              config:
+                severity: warn
+                meta: {rule_id: ARC_SUPPLIER_MATCH, reason: "contract supplier VAT not found in SAP"}
+
+  - name: contract_prices
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [contract_id, material_group]}
+
+  - name: dim_date
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: fx_monthly
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [rate_month, currency]}

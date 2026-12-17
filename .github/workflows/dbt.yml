@@ -1,0 +1,35 @@
+name: dbt
+
+# Pull request: build and test in dev. Merge to main: test, then prod (environment approval).
+on:
+  pull_request:
+    paths: ["dbt/**", ".github/workflows/dbt.yml"]
+  push:
+    branches: [main]
+    paths: ["dbt/**", ".github/workflows/dbt.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-dev:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/dbt-build.yml
+    with:
+      target: dev
+    secrets: inherit
+
+  build-test:
+    if: github.event_name != 'pull_request'
+    uses: ./.github/workflows/dbt-build.yml
+    with:
+      target: test
+    secrets: inherit
+
+  build-prod:
+    needs: build-test
+    uses: ./.github/workflows/dbt-build.yml
+    with:
+      target: prod
+    secrets: inherit
