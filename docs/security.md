@@ -28,7 +28,7 @@ Two switches per environment in `infra/azure/envs/{env}.tfvars` (`infra/azure/ne
 | Switch | What it does | Cost | Where on |
 |---|---|---|---|
 | `lake_private_endpoint` | private endpoint (`blob`) in `vnet-s2c-{env}`, private DNS zone `privatelink.blob.core.windows.net` | about 7 EUR a month per endpoint | dev |
-| `lake_firewall` | default **Deny**; allowed: trusted Azure services with their identities (ADF, Event Grid, Event Hubs Capture), this environment's Data Factory as a resource instance rule, Snowflake's VNet subnets, `LAKE_ALLOWED_IPS` | free | after `SNOWFLAKE_SUBNET_IDS` is set |
+| `lake_firewall` | default **Deny**; allowed: trusted Azure services with their identities (ADF, Event Grid, Event Hubs Capture), this environment's Data Factory as a resource instance rule, Snowflake's VNet subnets; people open it for their own IP with `scripts/lake_firewall.sh` | free | after `SNOWFLAKE_SUBNET_IDS` is set |
 
 - **Snowflake** is in the same Azure region as the lake, and Azure ignores IP rules for same-region
   traffic, so Snowflake is allowed by its subnet IDs (`SYSTEM$GET_SNOWFLAKE_PLATFORM_INFO()`, bootstrap step 8).
