@@ -1,0 +1,3 @@
+# dbt lives in its own virtualenv so its dependencies never clash with Airflow's.
+dbt-core==1.12.8
+dbt-snowflake==1.12.6

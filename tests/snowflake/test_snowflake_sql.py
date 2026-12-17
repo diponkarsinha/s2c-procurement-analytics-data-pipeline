@@ -45,3 +45,10 @@ def test_stage_points_at_the_env_lake():
 def test_stage_uses_only_its_own_env_integration(env):
     sql = s.render((s.SQL_DIR / "01_formats_and_stage.sql").read_text(), env)
     assert f"storage_integration = si_s2c_lake_{env}" in sql
+
+
+def test_keep_latest_load_keeps_newest_per_file():
+    sql = s.keep_latest_load_sql("sap_po_items").lower()
+    assert sql.startswith("delete from sap_po_items")
+    assert "max(_loaded_at)" in sql and "group by _file_name" in sql
+    assert "t._loaded_at < x.latest" in sql
