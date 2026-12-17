@@ -139,3 +139,85 @@ models:
     columns:
       - name: receipt_line_key
         data_tests: [unique, not_null]
+
+  # Phase 2: Ariba sourcing (rules in docs/dq_rules_phase2.md)
+  - name: stg_ariba__sourcing_events
+    columns:
+      - name: sourcing_event_id
+        data_tests: [unique, not_null]
+      - name: event_status
+        data_tests:
+          - accepted_values:
+              name: sev_status_known
+              arguments: {values: [Open, Closed, Completed, Cancelled]}
+              config:
+                severity: warn
+                meta: {rule_id: SEV_STATUS_KNOWN, reason: "unknown sourcing event status"}
+      - name: category_id
+        data_tests:
+          - relationships:
+              name: sev_category_exists
+              arguments: {to: ref('stg_ref__categories'), field: category_id}
+              config:
+                severity: warn
+                meta: {rule_id: SEV_CATEGORY_EXISTS, reason: "event category not in the taxonomy"}
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: sev_award_after_open
+          arguments: {expression: "awarded_at is null or awarded_at >= opened_at"}
+          config:
+            severity: warn
+            meta: {rule_id: SEV_AWARD_AFTER_OPEN, reason: "award date before the event opened"}
+
+  - name: stg_ariba__bids
+    columns:
+      - name: bid_key
+        data_tests: [unique, not_null]
+      - name: bid_amount
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              name: bid_amount_positive
+              arguments: {min_value: 0, strictly: true}
+              config:
+                severity: warn
+                meta: {rule_id: BID_AMOUNT_POSITIVE, reason: "zero or negative bid"}
+
+  - name: stg_ariba__requests
+    columns:
+      - name: request_id
+        data_tests: [unique, not_null]
+      - name: created_at
+        data_tests:
+          - not_null:
+              name: req_created_parses
+              config:
+                severity: warn
+                meta: {rule_id: REQ_CREATED_PARSES, reason: "request creation time missing or not a timestamp"}
+      - name: estimated_value
+        data_tests:
+          - not_null:
+              name: req_value_parses
+              config:
+                severity: warn
+                meta: {rule_id: REQ_VALUE_PARSES, reason: "estimated value missing or not a number"}
+
+  - name: stg_ariba__approvals
+    columns:
+      - name: approval_id
+        data_tests: [unique, not_null]
+      - name: decision
+        data_tests:
+          - accepted_values:
+              name: apr_decision_known
+              arguments: {values: [Approved, Rejected, Pending]}
+              config:
+                severity: warn
+                meta: {rule_id: APR_DECISION_KNOWN, reason: "unknown approval decision"}
+      - name: contract_id
+        data_tests:
+          - relationships:
+              name: apr_contract_exists
+              arguments: {to: ref('stg_ariba__contracts'), field: contract_id}
+              config:
+                severity: warn
+                meta: {rule_id: APR_CONTRACT_EXISTS, reason: "approval for an unknown contract"}

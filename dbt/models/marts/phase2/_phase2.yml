@@ -1,0 +1,277 @@
+version: 2
+
+models:
+  - name: fct_sourcing_events
+    description: "Sourcing events (one row each) with bid statistics, award and savings against the baseline."
+    columns:
+      - name: sourcing_event_id
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: event_title
+        data_type: varchar
+      - name: event_type
+        data_type: varchar
+      - name: event_status
+        data_type: varchar
+      - name: request_id
+        data_type: varchar
+      - name: category_id
+        data_type: varchar
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_category'), field: category_id}
+              config: {severity: warn}
+      - name: awarded_supplier_key
+        data_type: varchar
+      - name: contract_id
+        data_type: varchar
+      - name: created_at
+        data_type: timestamp_tz
+      - name: opened_at
+        data_type: timestamp_tz
+      - name: closed_at
+        data_type: timestamp_tz
+      - name: awarded_at
+        data_type: timestamp_tz
+      - name: award_month
+        data_type: date
+      - name: cycle_days
+        data_type: number(10, 0)
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments: {min_value: 0}
+              config: {severity: warn}
+      - name: bid_count
+        data_type: number(10, 0)
+      - name: bidder_count
+        data_type: number(10, 0)
+      - name: round_count
+        data_type: number(10, 0)
+      - name: lowest_bid_amount
+        data_type: number(18, 2)
+      - name: baseline_amount
+        data_type: number(18, 2)
+      - name: awarded_amount
+        data_type: number(18, 2)
+      - name: savings_amount
+        data_type: number(18, 2)
+      - name: savings_pct
+        data_type: number(9, 4)
+      - name: currency
+        data_type: varchar
+      - name: is_awarded
+        data_type: boolean
+      - name: is_single_bid
+        data_type: boolean
+  - name: fct_bids
+    description: "Bids (one row each), ranked within the final round of their event."
+    columns:
+      - name: bid_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: sourcing_event_id
+        data_type: varchar
+      - name: bid_id
+        data_type: varchar
+      - name: bid_round
+        data_type: number(10, 0)
+      - name: supplier_key
+        data_type: varchar
+      - name: ariba_supplier_id
+        data_type: varchar
+      - name: bid_amount
+        data_type: number(18, 2)
+      - name: currency
+        data_type: varchar
+      - name: submitted_at
+        data_type: timestamp_tz
+      - name: is_final_round
+        data_type: boolean
+      - name: final_round_rank
+        data_type: number(10, 0)
+      - name: is_awarded_supplier
+        data_type: boolean
+  - name: fct_requests
+    description: "Sourcing requests followed through to award and to the first PO on the resulting contract."
+    columns:
+      - name: request_id
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: request_description
+        data_type: varchar
+      - name: category_id
+        data_type: varchar
+      - name: business_unit
+        data_type: varchar
+      - name: request_status
+        data_type: varchar
+      - name: estimated_value
+        data_type: number(18, 2)
+      - name: currency
+        data_type: varchar
+      - name: created_at
+        data_type: timestamp_ntz
+      - name: request_month
+        data_type: date
+      - name: sla_due_date
+        data_type: date
+      - name: sourcing_event_id
+        data_type: varchar
+      - name: contract_id
+        data_type: varchar
+      - name: awarded_at
+        data_type: timestamp_tz
+      - name: first_po_date
+        data_type: date
+      - name: request_to_award_days
+        data_type: number(10, 0)
+      - name: request_to_po_days
+        data_type: number(10, 0)
+      - name: is_awarded_within_sla
+        data_type: boolean
+  - name: fct_approvals
+    description: "Contract approval steps with the hours since the previous step."
+    columns:
+      - name: approval_id
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: contract_id
+        data_type: varchar
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_contract'), field: contract_id}
+              config: {severity: warn}
+      - name: approval_step
+        data_type: number(10, 0)
+      - name: approver_id
+        data_type: varchar
+      - name: approver_title
+        data_type: varchar
+      - name: decision
+        data_type: varchar
+      - name: decided_at
+        data_type: timestamp_tz
+      - name: hours_since_previous_step
+        data_type: number(10, 0)
+      - name: is_final_step
+        data_type: boolean
+  - name: kpi_04_sourcing_cycle_time
+    description: "KPI 04: days from event open to award, per award month and category."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [award_month, category_id]}
+    columns:
+      - name: award_month
+        data_type: date
+      - name: category_id
+        data_type: varchar
+      - name: awarded_events
+        data_type: number(10, 0)
+      - name: avg_cycle_days
+        data_type: number(10, 1)
+      - name: median_cycle_days
+        data_type: number(10, 1)
+  - name: kpi_05_competition
+    description: "KPI 05: distinct bidders per awarded event and share of single-bid events."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [award_month, category_id]}
+    columns:
+      - name: award_month
+        data_type: date
+      - name: category_id
+        data_type: varchar
+      - name: awarded_events
+        data_type: number(10, 0)
+      - name: avg_bidders_per_event
+        data_type: number(10, 2)
+      - name: single_bid_event_pct
+        data_type: number(9, 4)
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: kpi_08_request_to_po
+    description: "KPI 08: days from request creation to the first PO on the resulting contract."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [request_month, category_id]}
+    columns:
+      - name: request_month
+        data_type: date
+      - name: category_id
+        data_type: varchar
+      - name: requests
+        data_type: number(10, 0)
+      - name: requests_with_po
+        data_type: number(10, 0)
+      - name: avg_request_to_po_days
+        data_type: number(10, 1)
+      - name: median_request_to_po_days
+        data_type: number(10, 1)
+  - name: kpi_10_approval_lead_time
+    description: "KPI 10: days from the first to the final approval step, per month of final approval."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [approval_month]}
+    columns:
+      - name: approval_month
+        data_type: date
+      - name: approved_contracts
+        data_type: number(10, 0)
+      - name: avg_steps
+        data_type: number(10, 2)
+      - name: avg_lead_days
+        data_type: number(10, 1)
+      - name: median_lead_days
+        data_type: number(10, 1)
+
+unit_tests:
+  - name: kpi_04_counts_only_awarded_events
+    model: kpi_04_sourcing_cycle_time
+    given:
+      - input: ref('fct_sourcing_events')
+        rows:
+          - {award_month: 2026-10-01, category_id: CAT-1, cycle_days: 10, is_awarded: true}
+          - {award_month: 2026-10-01, category_id: CAT-1, cycle_days: 20, is_awarded: true}
+          - {award_month: 2026-10-01, category_id: CAT-1, cycle_days: 90, is_awarded: true}
+          - {award_month: null, category_id: CAT-1, cycle_days: null, is_awarded: false}
+    expect:
+      rows:
+        - {award_month: 2026-10-01, category_id: CAT-1, awarded_events: 3, avg_cycle_days: 40.0, median_cycle_days: 20.0}
+
+  - name: kpi_05_single_bid_share
+    model: kpi_05_competition
+    given:
+      - input: ref('fct_sourcing_events')
+        rows:
+          - {award_month: 2026-10-01, category_id: CAT-1, bidder_count: 1, is_single_bid: true, is_awarded: true}
+          - {award_month: 2026-10-01, category_id: CAT-1, bidder_count: 4, is_single_bid: false, is_awarded: true}
+          - {award_month: 2026-10-01, category_id: CAT-1, bidder_count: 9, is_single_bid: false, is_awarded: false}
+    expect:
+      rows:
+        - {award_month: 2026-10-01, category_id: CAT-1, awarded_events: 2, avg_bidders_per_event: 2.5, single_bid_event_pct: 0.5}
+
+  - name: kpi_08_requests_without_po_count_but_have_no_days
+    model: kpi_08_request_to_po
+    given:
+      - input: ref('fct_requests')
+        rows:
+          - {request_month: 2026-09-01, category_id: CAT-1, first_po_date: 2026-10-01, request_to_po_days: 30}
+          - {request_month: 2026-09-01, category_id: CAT-1, first_po_date: 2026-09-11, request_to_po_days: 10}
+          - {request_month: 2026-09-01, category_id: CAT-1, first_po_date: null, request_to_po_days: null}
+    expect:
+      rows:
+        - {request_month: 2026-09-01, category_id: CAT-1, requests: 3, requests_with_po: 2, avg_request_to_po_days: 20.0, median_request_to_po_days: 20.0}
+
+  - name: kpi_10_lead_time_first_to_final_step
+    model: kpi_10_approval_lead_time
+    given:
+      - input: ref('fct_approvals')
+        rows:
+          - {contract_id: C1, decision: Approved, decided_at: "2026-10-01 10:00:00 +0000"}
+          - {contract_id: C1, decision: Approved, decided_at: "2026-10-04 10:00:00 +0000"}
+          - {contract_id: C2, decision: Approved, decided_at: "2026-10-10 10:00:00 +0000"}
+          - {contract_id: C3, decision: Rejected, decided_at: "2026-10-12 10:00:00 +0000"}
+    expect:
+      rows:
+        - {approval_month: 2026-10-01, approved_contracts: 2, avg_steps: 1.5, avg_lead_days: 1.5, median_lead_days: 1.5}

@@ -42,6 +42,14 @@ models:
         # SELECT is useless. Re-granting is a no-op, so the hook is safe on every run.
         +post-hook:
           - "grant usage on schema {{ this.database }}.{{ this.schema }} to role REPORTER_{{ target.name | upper }}"
+      phase2:
+        +schema: mart_phase2
+        +materialized: table
+        +contract: {enforced: true}  # column names and types are a promise to Power BI
+        +grants:
+          select: ["REPORTER_{{ target.name | upper }}"]
+        +post-hook:
+          - "grant usage on schema {{ this.database }}.{{ this.schema }} to role REPORTER_{{ target.name | upper }}"
 
 snapshots:
   s2c:
