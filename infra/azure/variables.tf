@@ -54,6 +54,12 @@ variable "admin_object_id" {
   type        = string
 }
 
+variable "snowflake_app_object_id" {
+  description = "Entra object ID of Snowflake's storage-integration app (service principal). Set with TF_VAR_snowflake_app_object_id; empty skips the role."
+  type        = string
+  default     = ""
+}
+
 variable "log_retention_days" {
   description = "Log Analytics retention in days (30 is the free-included minimum)."
   type        = number
