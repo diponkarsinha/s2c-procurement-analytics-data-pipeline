@@ -1,6 +1,7 @@
 """s2c_daily: one delivery day through the platform.
 
-wait for _SUCCESS → ADF ingest (files) + ADF SQL watermark copy → COPY INTO RAW →
+wait for _SUCCESS → ADF ingest (files) + ADF SQL watermark copy → convert the savings Excel (weekly
+files ride in a normal delivery; on other days the task finds no workbook and does nothing) → COPY INTO RAW →
 dbt build (tests write AUDIT.DQ_RESULTS) → check DQ results → ADF archive.
 
 Idempotent end to end: ADF overwrites raw/, COPY INTO keeps only the newest load of each file, dbt MERGEs by key,
@@ -74,6 +75,11 @@ with DAG(
         **adf,
     )
 
+    convert_excel = BashOperator(
+        task_id="convert_excel",
+        bash_command=f"{PY} {config.REPO}/scripts/convert_savings_excel.py --env {config.ENV} --date {DELIVERY}",
+    )
+
     copy_into_raw = BashOperator(
         task_id="copy_into_raw",
         bash_command=f"{PY} {config.REPO}/scripts/snowflake_sql.py --env {config.ENV} --file 03_copy_into_raw.sql",
@@ -101,6 +107,7 @@ with DAG(
     (
         wait_for_delivery
         >> [ingest_files, copy_sql]
+        >> convert_excel
         >> copy_into_raw
         >> dbt_build
         >> check_dq

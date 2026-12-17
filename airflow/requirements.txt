@@ -4,3 +4,6 @@ apache-airflow-providers-snowflake==6.22.0
 apache-airflow-providers-standard==1.22.1
 apache-airflow-providers-postgres==7.1.2
 azure-monitor-ingestion==1.1.0
+# convert_excel task (savings tracker → Parquet); versions as in the constraints file
+openpyxl==3.1.5
+pyarrow==25.0.1

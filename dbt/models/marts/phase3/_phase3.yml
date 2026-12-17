@@ -1,0 +1,174 @@
+version: 2
+
+models:
+  - name: fct_savings
+    description: "Savings entries from the tracker, linked to their sourcing event."
+    columns:
+      - name: savings_id
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: sourcing_event_id
+        data_type: varchar
+      - name: category_id
+        data_type: varchar
+      - name: supplier_key
+        data_type: varchar
+      - name: savings_date
+        data_type: date
+      - name: savings_month
+        data_type: date
+      - name: baseline_eur
+        data_type: number(18, 2)
+      - name: negotiated_eur
+        data_type: number(18, 2)
+      - name: savings_eur
+        data_type: number(18, 2)
+      - name: is_validated
+        data_type: boolean
+      - name: has_amount_mismatch
+        data_type: boolean
+      - name: event_awarded_amount
+        data_type: number(18, 2)
+      - name: is_event_found
+        data_type: boolean
+        data_tests:
+          - accepted_values:
+              name: sav_event_found
+              arguments: {values: [true]}
+              config:
+                severity: warn
+                meta: {rule_id: SAV_EVENT_FOUND, reason: "savings entry for an unknown sourcing event"}
+  - name: fct_supplier_risk
+    description: "Current risk and ESG per golden supplier, with the spend of the last 12 months."
+    columns:
+      - name: supplier_key
+        data_type: varchar
+        data_tests: [unique, not_null]
+      - name: supplier_name
+        data_type: varchar
+      - name: country_code
+        data_type: varchar
+      - name: financial_risk
+        data_type: number(10, 0)
+      - name: ecovadis_score
+        data_type: number(10, 0)
+      - name: esg_medal
+        data_type: varchar
+      - name: esg_assessed_date
+        data_type: date
+      - name: esg_next_review_due
+        data_type: date
+      - name: event_risk_level
+        data_type: varchar
+      - name: last_event_at
+        data_type: timestamp_tz
+      - name: has_esg_assessment
+        data_type: boolean
+      - name: is_high_risk
+        data_type: boolean
+      - name: spend_12m_eur
+        data_type: number(18, 2)
+  - name: kpi_06_savings
+    description: "KPI 06: reported and Finance-validated savings per month and category."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [savings_month, category_id]}
+    columns:
+      - name: savings_month
+        data_type: date
+      - name: category_id
+        data_type: varchar
+      - name: savings_entries
+        data_type: number(10, 0)
+      - name: baseline_eur
+        data_type: number(18, 2)
+      - name: reported_savings_eur
+        data_type: number(18, 2)
+      - name: validated_savings_eur
+        data_type: number(18, 2)
+      - name: validated_savings_pct
+        data_type: number(9, 4)
+  - name: kpi_07_spend_at_risk
+    description: "KPI 07: share of spend with suppliers that are high risk today."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [order_month, company_code]}
+    columns:
+      - name: order_month
+        data_type: date
+      - name: company_code
+        data_type: varchar
+      - name: total_spend_eur
+        data_type: number(18, 2)
+      - name: high_risk_spend_eur
+        data_type: number(18, 2)
+      - name: spend_at_risk_pct
+        data_type: number(9, 4)
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments: {min_value: 0, max_value: 1}
+  - name: kpi_09_esg_coverage
+    description: "KPI 09: share of spend with a valid ESG assessment, and the spend-weighted EcoVadis score."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments: {combination_of_columns: [order_month, company_code]}
+    columns:
+      - name: order_month
+        data_type: date
+      - name: company_code
+        data_type: varchar
+      - name: total_spend_eur
+        data_type: number(18, 2)
+      - name: covered_spend_eur
+        data_type: number(18, 2)
+      - name: esg_coverage_pct
+        data_type: number(9, 4)
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments: {min_value: 0, max_value: 1}
+      - name: weighted_ecovadis_score
+        data_type: number(9, 2)
+
+unit_tests:
+  - name: kpi_06_only_validated_savings_count_as_validated
+    model: kpi_06_savings
+    given:
+      - input: ref('fct_savings')
+        rows:
+          - {savings_month: 2026-07-01, category_id: CAT-1, baseline_eur: 100, savings_eur: 20, is_validated: true}
+          - {savings_month: 2026-07-01, category_id: CAT-1, baseline_eur: 300, savings_eur: 60, is_validated: false}
+    expect:
+      rows:
+        - {savings_month: 2026-07-01, category_id: CAT-1, savings_entries: 2, baseline_eur: 400, reported_savings_eur: 80, validated_savings_eur: 20, validated_savings_pct: 0.05}
+
+  - name: kpi_07_unassessed_suppliers_are_not_high_risk
+    model: kpi_07_spend_at_risk
+    given:
+      - input: ref('fct_spend')
+        rows:
+          - {order_month: 2026-10-01, company_code: "1000", supplier_key: A, net_value_eur: 300, is_deleted: false}
+          - {order_month: 2026-10-01, company_code: "1000", supplier_key: B, net_value_eur: 100, is_deleted: false}
+          - {order_month: 2026-10-01, company_code: "1000", supplier_key: C, net_value_eur: 600, is_deleted: false}
+          - {order_month: 2026-10-01, company_code: "1000", supplier_key: A, net_value_eur: 999, is_deleted: true}
+      - input: ref('supplier_risk')
+        rows:
+          - {supplier_key: A, is_high_risk: true}
+          - {supplier_key: B, is_high_risk: false}
+    expect:
+      rows:
+        - {order_month: 2026-10-01, company_code: "1000", total_spend_eur: 1000, high_risk_spend_eur: 300, spend_at_risk_pct: 0.3}
+
+  - name: kpi_09_coverage_needs_a_valid_assessment_on_the_order_date
+    model: kpi_09_esg_coverage
+    given:
+      - input: ref('fct_spend')
+        rows:
+          - {order_month: 2026-10-01, company_code: "1000", supplier_key: A, order_date: 2026-10-05, net_value_eur: 100, is_deleted: false}
+          - {order_month: 2026-10-01, company_code: "1000", supplier_key: B, order_date: 2026-10-05, net_value_eur: 300, is_deleted: false}
+      - input: ref('supplier_risk')
+        rows:
+          - {supplier_key: A, ecovadis_score: 60, esg_assessed_date: 2026-03-01, esg_next_review_due: 2027-03-01}
+          - {supplier_key: B, ecovadis_score: 80, esg_assessed_date: 2025-01-01, esg_next_review_due: 2026-01-01}
+    expect:
+      rows:
+        - {order_month: 2026-10-01, company_code: "1000", total_spend_eur: 400, covered_spend_eur: 100, esg_coverage_pct: 0.25, weighted_ecovadis_score: 60}

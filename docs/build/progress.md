@@ -18,4 +18,6 @@ Status values: `todo`, `in-progress`, `waiting-merge #PR`, `done YYYY-MM-DD`, `b
 | P2 Ariba sourcing files + MART_PHASE2 | new cards | done 2026-12-17 | dev: COPY INTO 582 rows (events, 3 request pages, 578 approvals); `dbt build` `PASS=155 WARN=8 ERROR=0`, second build same; `kpi_checks.py`: 8 of 8 KPIs match (04: 93 rows, 05: 93, 08: 137, 10: 45) |
 | P2 mock Ariba API (Functions) + ADF REST pagination | new card | todo | the request pages already arrive as files in the same JSON shape the API will return |
 | P2 Snowflake tuning (10M rows) | new card | todo | |
-| P3·01–P3·14 | new cards | todo | see phase3_steps.md |
+| P3 weekly batch (ESG JSON, savings Excel → Parquet) + MART_PHASE3 | new cards | done 2026-12-17 | dev: converter `63 rows, 2 skipped, 0 rejected`; COPY `64 rows loaded`; `dbt build` `PASS=181 WARN=11 ERROR=0`; `kpi_checks.py` 11 of 11 match (06: 51 rows, 07: 55, 09: 55) |
+| P3 risk stream (Snowpipe, stream, task, Snowpark merge) | new card | in-progress | dev and test objects created; scenario test passed (insert, newer v3 wins, late v2 ignored, resend 0); left: live Event Hubs run, task resume after bootstrap step 5 |
+| P3 security, Iceberg, private endpoint | new card | todo | |

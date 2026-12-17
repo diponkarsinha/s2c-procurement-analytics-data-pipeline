@@ -221,3 +221,45 @@ models:
               config:
                 severity: warn
                 meta: {rule_id: APR_CONTRACT_EXISTS, reason: "approval for an unknown contract"}
+
+  # Phase 3: risk and savings (rules in docs/dq_rules_phase3.md)
+  - name: stg_risk__esg_scores
+    columns:
+      - name: vat_number
+        data_tests: [unique, not_null]
+      - name: ecovadis_score
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              name: esg_score_range
+              arguments: {min_value: 0, max_value: 100}
+              config:
+                severity: warn
+                meta: {rule_id: ESG_SCORE_RANGE, reason: "EcoVadis score outside 0-100"}
+      - name: financial_risk
+        data_tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              name: esg_fin_risk_range
+              arguments: {min_value: 1, max_value: 10}
+              config:
+                severity: warn
+                meta: {rule_id: ESG_FIN_RISK_RANGE, reason: "financial risk outside 1-10"}
+
+  - name: stg_ref__savings
+    columns:
+      - name: savings_id
+        data_tests: [unique, not_null]
+      - name: is_duplicate_id
+        data_tests:
+          - accepted_values:
+              name: sav_id_unique_in_sheet
+              arguments: {values: [false]}
+              config:
+                severity: warn
+                meta: {rule_id: SAV_ID_UNIQUE_IN_SHEET, reason: "savings id used on more than one row of the tracker; last row kept"}
+    data_tests:
+      - dbt_utils.expression_is_true:
+          name: sav_amounts_add_up
+          arguments: {expression: "abs(baseline_eur - negotiated_eur - savings_eur) <= 0.01"}
+          config:
+            severity: warn
+            meta: {rule_id: SAV_AMOUNTS_ADD_UP, reason: "savings is not baseline minus negotiated"}

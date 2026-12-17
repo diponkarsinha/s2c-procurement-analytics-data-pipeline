@@ -289,3 +289,98 @@ CALCULATE ( DISTINCTCOUNT ( FCT_APPROVALS[CONTRACT_ID] ), FCT_APPROVALS[DECISION
 | 10 Approval lead time | `sql/checks/kpi_10_approval_lead_time.sql` |
 
 `python scripts/kpi_checks.py --env dev` runs all eight checks (Phases 1 and 2).
+
+# Power BI spec, Phase 3 (pages 7 and 8)
+
+Schema `MART_PHASE3`, and one table from schema `STREAM` for the live tile. The REPORTER role reads both.
+
+## 10. Semantic model additions
+
+| Table | Storage mode | Role | Grain | Key |
+|---|---|---|---|---|
+| `MART_PHASE3.FCT_SAVINGS` | Import | fact | one savings entry | `SAVINGS_ID` |
+| `MART_PHASE3.FCT_SUPPLIER_RISK` | Import | fact (a snapshot of today's risk) | one golden supplier | `SUPPLIER_KEY` |
+| `STREAM.RISK_CURRENT` | **DirectQuery** | live tile only | one supplier (by VAT), latest event | `VAT_NUMBER` |
+
+This makes the model **composite**: everything is Import except `RISK_CURRENT`. Why: the risk events arrive within about two minutes (Event Hubs Capture 60 s → Snowpipe → task every minute). An hourly or daily Import refresh would hide that. DirectQuery on one small table (one row per supplier) costs one small query per tile refresh. Power BI's automatic page refresh is set to 5 minutes on page 8 only, so the warehouse is not kept awake all day.
+
+| From (many) | To (one) | Active |
+|---|---|---|
+| `FCT_SAVINGS[SAVINGS_MONTH]` | `DIM_DATE[DATE_DAY]` | yes |
+| `FCT_SAVINGS[CATEGORY_ID]` | `DIM_CATEGORY[CATEGORY_ID]` | yes |
+| `FCT_SAVINGS[SUPPLIER_KEY]` | `DIM_SUPPLIER[SUPPLIER_KEY]` | yes |
+| `FCT_SUPPLIER_RISK[SUPPLIER_KEY]` | `DIM_SUPPLIER[SUPPLIER_KEY]` | yes (one-to-one; filter direction from `DIM_SUPPLIER`) |
+| `RISK_CURRENT[VAT_NUMBER]` | `DIM_SUPPLIER[VAT_NUMBER]` | yes (limited relationship: crosses storage modes) |
+
+## 11. Measures (DAX), Phase 3
+
+```dax
+-- KPI 06
+Reported Savings EUR = SUM ( FCT_SAVINGS[SAVINGS_EUR] )
+
+Validated Savings EUR =
+CALCULATE ( [Reported Savings EUR], FCT_SAVINGS[IS_VALIDATED] = TRUE () )
+
+Savings Baseline EUR = SUM ( FCT_SAVINGS[BASELINE_EUR] )
+
+Validated Savings % = DIVIDE ( [Validated Savings EUR], [Savings Baseline EUR] )
+
+Savings Not Yet Validated EUR = [Reported Savings EUR] - [Validated Savings EUR]
+
+Savings With Amount Mismatch =
+CALCULATE ( COUNTROWS ( FCT_SAVINGS ), FCT_SAVINGS[HAS_AMOUNT_MISMATCH] = TRUE () )
+
+-- KPI 07 (today's risk applied to all spend, as in the KPI table)
+High Risk Spend EUR =
+CALCULATE (
+    [Total Spend EUR],
+    FILTER ( DIM_SUPPLIER, CALCULATE ( MAX ( FCT_SUPPLIER_RISK[IS_HIGH_RISK] ) ) = TRUE () )
+)
+
+Spend At Risk % = DIVIDE ( [High Risk Spend EUR], [Total Spend EUR] )
+
+High Risk Suppliers =
+CALCULATE ( COUNTROWS ( FCT_SUPPLIER_RISK ), FCT_SUPPLIER_RISK[IS_HIGH_RISK] = TRUE () )
+
+-- KPI 09: the assessment must be valid on the order date, so it is tested line by line
+ESG Covered Spend EUR =
+SUMX (
+    FILTER ( FCT_SPEND, FCT_SPEND[IS_DELETED] = FALSE () ),
+    VAR assessed = RELATED ( FCT_SUPPLIER_RISK[ESG_ASSESSED_DATE] )
+    VAR due      = RELATED ( FCT_SUPPLIER_RISK[ESG_NEXT_REVIEW_DUE] )
+    RETURN IF ( FCT_SPEND[ORDER_DATE] >= assessed && FCT_SPEND[ORDER_DATE] <= due, FCT_SPEND[NET_VALUE_EUR] )
+)
+
+ESG Coverage % = DIVIDE ( [ESG Covered Spend EUR], [Total Spend EUR] )
+
+-- Live tile (DirectQuery)
+Live High Risk Suppliers =
+CALCULATE ( COUNTROWS ( RISK_CURRENT ), RISK_CURRENT[RISK_LEVEL] = "HIGH" )
+
+Last Risk Event At = MAX ( RISK_CURRENT[EVENT_TIME] )
+```
+
+`RELATED` from `FCT_SPEND` to `FCT_SUPPLIER_RISK` works because both go through `DIM_SUPPLIER` one-to-one. If the model refuses it, use `LOOKUPVALUE ( FCT_SUPPLIER_RISK[ESG_ASSESSED_DATE], FCT_SUPPLIER_RISK[SUPPLIER_KEY], FCT_SPEND[SUPPLIER_KEY] )`.
+
+## 12. Pages 7 and 8
+
+| Page | Visual | Fields |
+|---|---|---|
+| 7 Savings (KPI 06) | cards | `Reported Savings EUR`, `Validated Savings EUR`, `Validated Savings %`, `Savings Not Yet Validated EUR` |
+| | clustered column | axis `DIM_DATE[YEAR_MONTH]`; values `Reported Savings EUR`, `Validated Savings EUR` |
+| | bar chart | axis `DIM_CATEGORY[LEVEL1_CATEGORY_NAME]`; value `Validated Savings EUR` |
+| | table | `FCT_SAVINGS[SAVINGS_ID]`, `DIM_SUPPLIER[SUPPLIER_NAME]`, `BASELINE_EUR`, `NEGOTIATED_EUR`, `SAVINGS_EUR`, `IS_VALIDATED`, `HAS_AMOUNT_MISMATCH` (conditional format on the mismatch) |
+| 8 Supplier risk (KPI 07, 09) | **live tile** (DirectQuery, page refresh 5 min) | card `Live High Risk Suppliers`, card `Last Risk Event At`; table `RISK_CURRENT[SUPPLIER_NAME]`, `RISK_LEVEL`, `RISK_SCORE`, `EVENT_TYPE`, `EVENT_TIME` sorted by time |
+| | cards | `Spend At Risk %`, `High Risk Spend EUR`, `High Risk Suppliers`, `ESG Coverage %` |
+| | scatter | x `FCT_SUPPLIER_RISK[FINANCIAL_RISK]`, y `FCT_SUPPLIER_RISK[ECOVADIS_SCORE]`, size `Total Spend EUR`, details `DIM_SUPPLIER[SUPPLIER_NAME]` (top-right = high spend, high risk) |
+| | line chart | axis `DIM_DATE[YEAR_MONTH]`; values `Spend At Risk %`, `ESG Coverage %` |
+
+## 13. Proving the Phase 3 numbers
+
+| KPI | Check query |
+|---|---|
+| 06 Savings | `sql/checks/kpi_06_savings.sql` (from `RAW.REF_SAVINGS` and the RAW Ariba JSON) |
+| 07 Spend at risk | `sql/checks/kpi_07_spend_at_risk.sql` (spend from STAGING, ESG from RAW JSON, events from `STREAM.RISK_CURRENT`) |
+| 09 ESG coverage | `sql/checks/kpi_09_esg_coverage.sql` |
+
+`python scripts/kpi_checks.py --env dev` runs all 11 checks.
