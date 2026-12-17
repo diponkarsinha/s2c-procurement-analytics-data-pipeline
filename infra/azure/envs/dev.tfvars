@@ -10,4 +10,4 @@ snowflake_iceberg_writer = true
 
 # Lake networking (network.tf). Private endpoint in dev only: about 7 EUR a month each.
 lake_private_endpoint = true
-lake_firewall         = false # true once SNOWFLAKE_SUBNET_IDS is set (bootstrap step 8)
+lake_firewall         = true # Snowflake subnets in SNOWFLAKE_SUBNET_IDS (bootstrap step 8)
