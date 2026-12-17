@@ -6,9 +6,14 @@ on:
       target:
         type: string
         required: true
+      slim:
+        description: "Pull request: build only state:modified+ against the last prod manifest (full build if none)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+  actions: read # download the prod manifest artifact
 
 jobs:
   build:
@@ -29,7 +34,7 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install dbt-core==1.12.8 dbt-snowflake==1.12.6
+      - run: pip install dbt-core==1.12.8 dbt-snowflake==1.12.6 sqlfluff==4.6.0 sqlfluff-templater-dbt==4.6.0
       - name: Write the dbt key (from a secret, file only, never printed)
         env:
           KEY: ${{ secrets.SNOWFLAKE_DBT_PRIVATE_KEY }}
@@ -44,7 +49,44 @@ jobs:
         run: dbt deps
       - if: env.SKIP != 'true'
         run: dbt source freshness --target ${{ inputs.target }} || true
-      - if: env.SKIP != 'true'
-        run: dbt build --target ${{ inputs.target }}
+      - name: Lint SQL (sqlfluff, dbt templater)
+        if: env.SKIP != 'true' && inputs.slim
+        run: sqlfluff lint models --processes 4
+
+      # Slim CI: the manifest of the last successful prod build is the "state" to compare with.
+      - name: Get the prod manifest
+        if: env.SKIP != 'true' && inputs.slim
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN_ID=$(gh run list -R "$GITHUB_REPOSITORY" --workflow dbt.yml --branch main --status success \
+                     --limit 1 --json databaseId -q '.[0].databaseId')
+          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n dbt-prod-manifest -D prod-manifest; then
+            echo "STATE=prod-manifest" >> "$GITHUB_ENV"
+            echo "prod manifest from run $RUN_ID"
+          else
+            echo "::notice::no prod manifest yet: full build"
+          fi
+
+      - name: dbt build
+        if: env.SKIP != 'true'
+        run: |
+          if [ -n "${STATE:-}" ]; then
+            dbt build --target ${{ inputs.target }} --select state:modified+ --defer --state "$STATE"
+          else
+            dbt build --target ${{ inputs.target }}
+          fi
+
+      - name: dbt docs
+        if: env.SKIP != 'true' && inputs.target == 'prod'
+        run: dbt docs generate --target prod
+
+      - name: Keep the prod manifest for slim CI
+        if: env.SKIP != 'true' && inputs.target == 'prod'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dbt-prod-manifest
+          path: dbt/target/manifest.json
+          retention-days: 90
       - if: always() && env.SKIP != 'true'
         run: rm -f "$SNOWFLAKE_DBT_KEY_FILE"

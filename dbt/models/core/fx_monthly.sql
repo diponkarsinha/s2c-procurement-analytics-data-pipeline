@@ -10,7 +10,7 @@ currencies as (
 
 grid as (
     select m.rate_month, c.currency
-    from months m cross join currencies c
+    from months as m cross join currencies as c
 ),
 
 filled as (
@@ -22,8 +22,8 @@ filled as (
             partition by g.currency order by g.rate_month
             rows between unbounded preceding and current row
         ) as rate
-    from grid g
-    left join {{ ref('stg_sap__fx_rates') }} r
+    from grid as g
+    left join {{ ref('stg_sap__fx_rates') }} as r
         on g.rate_month = r.rate_month and g.currency = r.currency
 )
 

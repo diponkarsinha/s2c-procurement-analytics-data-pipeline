@@ -6,6 +6,6 @@ select
     li.value:unitPrice::number(18, 4)      as contract_unit_price,
     li.value:uom::varchar                  as unit,
     c.currency
-from {{ ref('stg_ariba__contracts') }} c,
-    lateral flatten(input => c.line_items) li
+from {{ ref('stg_ariba__contracts') }} as c,
+    lateral flatten(input => c.line_items) as li
 qualify row_number() over (partition by c.contract_id, material_group order by contract_line) = 1

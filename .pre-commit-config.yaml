@@ -25,4 +25,6 @@ repos:
         entry: plan and state files hold secrets in plain text; do not commit them
         language: fail
         files: '(^|/)(tfplan[^/]*|[^/]*\.tfplan|[^/]*\.tfstate(\.[^/]*)?)$'
-# sqlfluff (Snowflake dialect, dbt templater) is added with the dbt project in Step 8.
+# sqlfluff (Snowflake dialect, dbt templater, dbt/.sqlfluff) runs in the dbt CI job, not here:
+# the dbt templater compiles models and needs the Snowflake key, which pre-commit does not have.
+# Locally: cd dbt && sqlfluff lint models
