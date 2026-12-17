@@ -63,5 +63,33 @@ desc storage integration si_s2c_lake_dev;    -- AZURE_MULTI_TENANT_APP_NAME
 select system$verify_external_volume('ev_s2c_dev');
 --    (d) dbt build --target dev --select history --vars '{enable_iceberg: true}'
 
+-- 8. Phase 3 finish: Iceberg history in test and prod, and Snowflake's subnets for the lake firewall.
+--    (a) External volumes for test and prod (same Snowflake app as dev, already consented; the Azure
+--        role comes from snowflake_iceberg_writer = true in envs/test.tfvars and envs/prod.tfvars).
+create external volume if not exists ev_s2c_test
+    storage_locations = ((
+        name = 'lake-test-iceberg'
+        storage_provider = 'AZURE'
+        storage_base_url = 'azure://sts2ctest.blob.core.windows.net/iceberg/'
+        azure_tenant_id = '<tenant-id>'
+    ))
+    allow_writes = true;
+grant usage on external volume ev_s2c_test to role transformer_test;
+create external volume if not exists ev_s2c_prod
+    storage_locations = ((
+        name = 'lake-prod-iceberg'
+        storage_provider = 'AZURE'
+        storage_base_url = 'azure://sts2cprod.blob.core.windows.net/iceberg/'
+        azure_tenant_id = '<tenant-id>'
+    ))
+    allow_writes = true;
+grant usage on external volume ev_s2c_prod to role transformer_prod;
+select system$verify_external_volume('ev_s2c_test');   -- "success": true
+select system$verify_external_volume('ev_s2c_prod');   -- "success": true
+--    (b) Snowflake's Azure VNet subnet IDs (ACCOUNTADMIN only). Put the list, as JSON
+--        (["/subscriptions/.../subnets/..."]), in the GitHub repository variable SNOWFLAKE_SUBNET_IDS.
+--        They are Snowflake's subnets, not ours, but keep them out of code all the same.
+select system$get_snowflake_platform_info();
+
 -- 4. Check: prints the account identifier (keep it out of GitHub; it goes in a GitHub secret).
 select current_organization_name() || '-' || current_account_name() as account_identifier;

@@ -24,7 +24,14 @@ terraform {
 }
 
 provider "azurerm" {
-  features {}
+  features {
+    storage {
+      # Terraform manages the lake through Azure Resource Manager only. Without this, refreshing a
+      # storage account also calls its data plane (queue and static-website properties), which the
+      # lake firewall refuses from a GitHub runner. Nothing here sets those data-plane properties.
+      data_plane_available = false
+    }
+  }
   storage_use_azuread = true
 }
 

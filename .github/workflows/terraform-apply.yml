@@ -32,6 +32,9 @@ jobs:
       TF_VAR_snowflake_queue_app_object_id: ${{ vars.SNOWFLAKE_QUEUE_APP_OBJECT_ID }}
       TF_VAR_alert_sms_country_code: ${{ secrets.ALERT_SMS_COUNTRY_CODE }}
       TF_VAR_alert_sms_number: ${{ secrets.ALERT_SMS_NUMBER }}
+      # Lake firewall: Snowflake's subnets (same for every environment, one account) and the owner's IP.
+      TF_VAR_snowflake_subnet_ids: ${{ vars.SNOWFLAKE_SUBNET_IDS || '[]' }}
+      TF_VAR_lake_allowed_ips: ${{ secrets.LAKE_ALLOWED_IPS || '[]' }}
       TF_IN_AUTOMATION: "true"
     defaults:
       run:

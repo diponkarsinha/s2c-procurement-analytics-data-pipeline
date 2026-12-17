@@ -7,3 +7,7 @@ run_eventhub        = false # switch on only for a risk stream test (about 0.12 
 
 # Iceberg history: Snowflake may write to iceberg/ (bootstrap step 7 done 2026-12-17).
 snowflake_iceberg_writer = true
+
+# Lake networking (network.tf). Private endpoint in dev only: about 7 EUR a month each.
+lake_private_endpoint = true
+lake_firewall         = false # true once SNOWFLAKE_SUBNET_IDS is set (bootstrap step 8)
