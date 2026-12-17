@@ -88,7 +88,7 @@ resource "azurerm_storage_account" "lake" {
 }
 
 locals {
-  lake_zones = toset(["landing", "raw", "quarantine", "archive"])
+  lake_zones = toset(["landing", "raw", "quarantine", "archive", "iceberg"]) # iceberg: Snowflake-managed Iceberg history
 }
 
 resource "azurerm_storage_container" "zone" {

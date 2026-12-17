@@ -1,0 +1,18 @@
+version: 2
+
+models:
+  - name: hist_supplier_versions
+    description: >
+      Every version of every SAP supplier (SCD type 2), as a Snowflake-managed Iceberg table in the
+      lake (external volume EV_S2C_<ENV>, folder iceberg/history/history/hist_supplier_versions/).
+      Bank details are left out: masking does not follow data into open files.
+    columns:
+      - name: version_id
+        description: dbt_scd_id of the snapshot row.
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests: [not_null]
+      - name: valid_from
+        data_tests: [not_null]
+      - name: is_current
+        description: True for the open version (valid_to is null).
