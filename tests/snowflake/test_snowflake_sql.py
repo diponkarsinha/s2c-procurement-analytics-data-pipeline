@@ -39,3 +39,9 @@ def test_statements_drop_comment_only_chunks():
 def test_stage_points_at_the_env_lake():
     sql = s.render((s.SQL_DIR / "01_formats_and_stage.sql").read_text(), "prod")
     assert "azure://sts2cprod.blob.core.windows.net/raw/" in sql
+
+
+@pytest.mark.parametrize("env", ["dev", "test", "prod"])
+def test_stage_uses_only_its_own_env_integration(env):
+    sql = s.render((s.SQL_DIR / "01_formats_and_stage.sql").read_text(), env)
+    assert f"storage_integration = si_s2c_lake_{env}" in sql

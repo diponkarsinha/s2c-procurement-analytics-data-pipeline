@@ -49,5 +49,5 @@ create or replace file format ff_xml
 -- No keys: access through the storage integration (Snowflake's app has Storage Blob Data Reader on raw/).
 create stage if not exists stg_lake_raw
     url = 'azure://{{lake}}.blob.core.windows.net/raw/'
-    storage_integration = si_s2c_lake
+    storage_integration = si_s2c_lake_{{env}}
     comment = 'raw/ container of the {{env}} lake';

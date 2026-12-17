@@ -27,6 +27,11 @@ create resource monitor if not exists rm_s2c with
            on 90 percent do suspend
            on 100 percent do suspend_immediate;
 grant monitor, modify on resource monitor rm_s2c to role terraform_admin;
+-- Account level, not per warehouse: only ACCOUNTADMIN can attach a monitor to a warehouse, and
+-- Terraform does not run as ACCOUNTADMIN. Account level caps every warehouse in this account,
+-- including WH_S2C_XS as soon as Terraform creates it. Fits a project account; on a shared
+-- account use a warehouse-level monitor instead (ALTER WAREHOUSE ... SET RESOURCE_MONITOR, as ACCOUNTADMIN).
+alter account set resource_monitor = rm_s2c;
 
 -- 4. Check: prints the account identifier (keep it out of GitHub; it goes in a GitHub secret).
 select current_organization_name() || '-' || current_account_name() as account_identifier;

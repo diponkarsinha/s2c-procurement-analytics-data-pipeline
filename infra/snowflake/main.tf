@@ -20,8 +20,10 @@ resource "snowflake_warehouse" "xs" {
   initially_suspended = true
   min_cluster_count   = 1
   max_cluster_count   = 1
-  resource_monitor    = "RM_S2C" # created by bootstrap.sql (only ACCOUNTADMIN can create monitors)
   comment             = "S2C loads, dbt and reports. Smallest size first; measure before scaling."
+  # No resource_monitor here: only ACCOUNTADMIN may attach a warehouse to a monitor, and Terraform
+  # runs as TERRAFORM_ADMIN. RM_S2C is set on the whole account by bootstrap.sql, so it caps this
+  # warehouse (and any later one) from the first second.
 }
 
 # ---------- Storage: one database per environment ----------
@@ -168,13 +170,17 @@ resource "snowflake_grant_account_role" "airflow_roles" {
   user_name = snowflake_service_user.airflow.name
 }
 
-# ---------- Lake access without keys: storage integration (Azure consent + RBAC on raw/) ----------
+# ---------- Lake access without keys: one storage integration per environment ----------
+# One per environment, so LOADER_DEV cannot point a stage at the prod lake: Snowflake checks
+# storage_allowed_locations before Azure RBAC is ever asked. Azure side: consent + Storage Blob
+# Data Reader on raw/ of that environment's lake only.
 resource "snowflake_storage_integration_azure" "lake" {
-  name                      = "SI_S2C_LAKE"
+  for_each                  = local.envs
+  name                      = "SI_S2C_LAKE_${upper(each.key)}"
   enabled                   = true
   azure_tenant_id           = var.azure_tenant_id
-  storage_allowed_locations = [for e in local.envs : "azure://${e.lake}.blob.core.windows.net/raw/"]
-  comment                   = "Read raw/ of each environment's lake. Azure side: consent + Storage Blob Data Reader."
+  storage_allowed_locations = ["azure://${each.value.lake}.blob.core.windows.net/raw/"]
+  comment                   = "Read raw/ of the ${each.key} lake."
 }
 
 resource "snowflake_grant_privileges_to_account_role" "loader_integration" {
@@ -183,6 +189,6 @@ resource "snowflake_grant_privileges_to_account_role" "loader_integration" {
   privileges        = ["USAGE"]
   on_account_object {
     object_type = "INTEGRATION"
-    object_name = snowflake_storage_integration_azure.lake.name
+    object_name = snowflake_storage_integration_azure.lake[each.key].name
   }
 }
