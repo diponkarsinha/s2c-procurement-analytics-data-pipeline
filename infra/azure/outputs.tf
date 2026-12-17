@@ -23,3 +23,11 @@ output "risk_eventhub" {
   description = "Event Hubs namespace host and hub name for the event generator (empty when run_eventhub is false)."
   value       = var.run_eventhub ? "${azurerm_eventhub_namespace.risk[0].name}.servicebus.windows.net/${azurerm_eventhub.risk_events[0].name}" : ""
 }
+
+output "api_app" {
+  description = "Mock Ariba API Function App name and base URL (empty when run_api = false)."
+  value = var.run_api ? {
+    name = azurerm_function_app_flex_consumption.api[0].name
+    url  = "https://${azurerm_function_app_flex_consumption.api[0].default_hostname}/api/requests"
+  } : null
+}
