@@ -17,8 +17,9 @@ Phase 1 (KPI 01, 02, 03, 11):
 | 1 | GitHub: repo, safety rules, board | done |
 | 2 | Codespace (dev container) | done (versions pinned) |
 | 3 | Azure + Terraform base | done (dev applied; test/prod via CI) |
-| 4 | CI/CD: OIDC, environments, plan on PR, apply dev → test → prod | built |
-| 5–10 | Azure foundation, ingestion, Snowflake, dbt, Airflow, Power BI | planned |
+| 4 | CI/CD: OIDC, environments, plan on PR, apply dev → test → prod | done |
+| 5 | Azure foundation: Key Vault (RBAC), Log Analytics, alert email, Data Lake (landing, raw, quarantine, archive) | done |
+| 6–10 | Ingestion, Snowflake, dbt, Airflow, Power BI | planned |
 
 ## Build it yourself
 Follow the Build book in order: accounts → GitHub repo and codespace → dev container → Terraform → CI/CD → Azure → ingestion → Snowflake → dbt → Airflow → Power BI. Steps already built are marked done in the status table.
