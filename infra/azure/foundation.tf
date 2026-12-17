@@ -54,6 +54,16 @@ resource "azurerm_monitor_action_group" "main" {
     email_address           = var.alert_email
     use_common_alert_schema = true
   }
+
+  # SMS only when both values are set (GitHub secrets ALERT_SMS_COUNTRY_CODE, ALERT_SMS_NUMBER).
+  dynamic "sms_receiver" {
+    for_each = var.alert_sms_country_code != "" && nonsensitive(var.alert_sms_number != "") ? ["owner"] : []
+    content {
+      name         = "owner-sms"
+      country_code = var.alert_sms_country_code
+      phone_number = var.alert_sms_number
+    }
+  }
 }
 
 # ---------- Data Lake (ADLS Gen2) ----------
@@ -129,4 +139,16 @@ resource "azurerm_monitor_diagnostic_setting" "lake_blob" {
   enabled_log {
     category = "StorageDelete"
   }
+}
+
+# Snowflake reads raw/ through its storage integration (SI_S2C_LAKE_<ENV>). The integration's
+# service principal is Snowflake's multi-tenant app, already consented in this tenant; its object
+# ID comes from the GitHub variable SNOWFLAKE_APP_OBJECT_ID. Reader on raw/ only: Snowflake never
+# sees landing/, quarantine/ or archive/, and never writes. Empty ID = no assignment (fresh setup).
+resource "azurerm_role_assignment" "snowflake_raw_reader" {
+  for_each             = var.snowflake_app_object_id == "" ? toset([]) : toset(["raw"])
+  scope                = "${azurerm_storage_account.lake.id}/blobServices/default/containers/${azurerm_storage_container.zone[each.key].name}"
+  role_definition_name = "Storage Blob Data Reader"
+  principal_id         = var.snowflake_app_object_id
+  principal_type       = "ServicePrincipal"
 }

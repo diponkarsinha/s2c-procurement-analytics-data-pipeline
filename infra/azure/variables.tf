@@ -34,7 +34,7 @@ variable "subscription_guards" {
 variable "monthly_budget" {
   description = "Monthly subscription budget in the billing currency."
   type        = number
-  default     = 30
+  default     = 10
 }
 
 variable "budget_start" {
@@ -52,6 +52,12 @@ variable "policy_excluded_rgs" {
 variable "admin_object_id" {
   description = "Entra object ID of the human admin (Key Vault Administrator, lake data access). Set with TF_VAR_admin_object_id."
   type        = string
+}
+
+variable "snowflake_app_object_id" {
+  description = "Entra object ID of Snowflake's storage-integration app (service principal). Set with TF_VAR_snowflake_app_object_id; empty skips the role."
+  type        = string
+  default     = ""
 }
 
 variable "log_retention_days" {
@@ -76,4 +82,23 @@ variable "sql_location" {
   description = "Region of the mock source database. Azure SQL provisioning is restricted for this subscription in switzerlandnorth (and nearby EU regions); swedencentral is available."
   type        = string
   default     = "swedencentral"
+}
+
+variable "airflow_principal_id" {
+  description = "Object id of the identity Airflow runs as in Azure (managed identity on Container Instances). Empty in the codespace."
+  type        = string
+  default     = ""
+}
+
+variable "alert_sms_country_code" {
+  description = "Country calling code for alert SMS, digits only (for example 420). From a GitHub secret; empty = no SMS."
+  type        = string
+  default     = ""
+}
+
+variable "alert_sms_number" {
+  description = "Phone number for alert SMS, without country code. From a GitHub secret, never in code."
+  type        = string
+  default     = ""
+  sensitive   = true
 }

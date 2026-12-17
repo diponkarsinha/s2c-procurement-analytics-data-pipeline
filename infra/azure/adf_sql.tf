@@ -144,7 +144,7 @@ resource "azurerm_data_factory_pipeline" "copy_sql_incremental" {
   data_factory_id = azurerm_data_factory.main.id
   description     = "Copy rows changed since the last watermark from the mock source DB to raw/sql/<table>/ as Parquet, then move the watermark."
   parameters      = { table = "goods_receipts", watermark_column = "updated_at" }
-  variables       = { old_watermark = "1900-01-01T00:00:00" }
+  variables       = { old_watermark = "1900-01-01T00:00:00Z" } # ADF stores it with Z
   activities_json = jsonencode(local.sql_copy_activities)
 }
 
