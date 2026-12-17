@@ -54,6 +54,16 @@ resource "azurerm_monitor_action_group" "main" {
     email_address           = var.alert_email
     use_common_alert_schema = true
   }
+
+  # SMS only when both values are set (GitHub secrets ALERT_SMS_COUNTRY_CODE, ALERT_SMS_NUMBER).
+  dynamic "sms_receiver" {
+    for_each = var.alert_sms_country_code != "" && nonsensitive(var.alert_sms_number != "") ? ["owner"] : []
+    content {
+      name         = "owner-sms"
+      country_code = var.alert_sms_country_code
+      phone_number = var.alert_sms_number
+    }
+  }
 }
 
 # ---------- Data Lake (ADLS Gen2) ----------
