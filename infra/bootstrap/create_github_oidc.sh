@@ -20,7 +20,8 @@ fi
 SP_ID=$(az ad sp show --id "$APP_ID" --query id -o tsv 2>/dev/null || az ad sp create --id "$APP_ID" --query id -o tsv)
 
 # One federated credential per GitHub context that may log in.
-for SUBJECT in "pull_request" "environment:dev" "environment:test" "environment:prod"; do
+# prod-plan: the prod plan job (no reviewer), so the reviewer sees the plan before approving the apply.
+for SUBJECT in "pull_request" "environment:dev" "environment:test" "environment:prod-plan" "environment:prod"; do
   NAME="gh-${SUBJECT//[:]/-}"
   CURRENT=$(az ad app federated-credential list --id "$APP_ID" --query "[?name=='$NAME'].subject | [0]" -o tsv)
   if [ -n "$CURRENT" ] && [ "$CURRENT" != "$SUBJECT_PREFIX:$SUBJECT" ]; then
