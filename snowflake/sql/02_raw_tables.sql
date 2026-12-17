@@ -51,3 +51,20 @@ create table if not exists sap_fx_rates_xml (
 create table if not exists ariba_contracts_json (
     doc variant, _file_name varchar, _file_row number, _loaded_at timestamp_ltz
 );
+
+-- Phase 2: Ariba sourcing. Events arrive as one document per file ({"records": [...]}) with nested bids;
+-- request pages are the API's pages ({"result": [...], "meta": {...}}), one row per page.
+create table if not exists ariba_sourcing_events_json (
+    doc variant, _file_name varchar, _file_row number, _loaded_at timestamp_ltz
+);
+
+create table if not exists ariba_requests_json (
+    doc variant, _file_name varchar, _file_row number, _loaded_at timestamp_ltz
+);
+
+create table if not exists ariba_contract_approvals (
+    approval_id varchar, contract_id varchar, step varchar, approver_id varchar, approver_name varchar,
+    approver_email varchar, approver_manager_id varchar, approver_title varchar, decision varchar,
+    decided_at varchar,
+    _file_name varchar, _file_row number, _loaded_at timestamp_ltz
+);

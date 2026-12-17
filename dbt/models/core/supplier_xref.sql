@@ -7,8 +7,13 @@ with sap as (
 ),
 
 ariba as (
-    select distinct ariba_supplier_id as source_supplier_id, 'ARIBA' as source_system, vat_number
-    from {{ ref('stg_ariba__contracts') }}
+    -- Ariba ids come from contracts and, since Phase 2, from bids (bidders without a contract yet)
+    select distinct source_supplier_id, 'ARIBA' as source_system, vat_number
+    from (
+        select ariba_supplier_id as source_supplier_id, vat_number from {{ ref('stg_ariba__contracts') }}
+        union all
+        select ariba_supplier_id, vat_number from {{ ref('stg_ariba__bids') }}
+    )
     where vat_number is not null
 )
 

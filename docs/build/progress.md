@@ -15,5 +15,7 @@ Status values: `todo`, `in-progress`, `waiting-merge #PR`, `done YYYY-MM-DD`, `b
 | P1·08 dbt | #13 | done 2026-12-17 | dev and CI: `PASS=105 WARN=5 ERROR=0`; second build same counts; 3 contracts quarantined |
 | P1·09 Airflow | #14 | done 2026-12-17 | merged #41; `airflow dags test s2c_daily 2026-11-01`: state=success, 127 rows loaded, dbt `PASS=109 WARN=5 ERROR=0` |
 | P1·10 Power BI spec + go live | #15 | in-progress | spec + KPI checks merged #40; nights 1–7 (2026-11-01 to 07) all `state=success`, see `docs/evidence/phase1/`; FX late-data bug found by the KPI checks and fixed (#46): `all KPI checks passed`; left: scale test, prod week |
-| P2·01–P2·14 | new cards | todo | see phase2_steps.md |
+| P2 Ariba sourcing files + MART_PHASE2 | new cards | done 2026-12-17 | dev: COPY INTO 582 rows (events, 3 request pages, 578 approvals); `dbt build` `PASS=155 WARN=8 ERROR=0`, second build same; `kpi_checks.py`: 8 of 8 KPIs match (04: 93 rows, 05: 93, 08: 137, 10: 45) |
+| P2 mock Ariba API (Functions) + ADF REST pagination | new card | todo | the request pages already arrive as files in the same JSON shape the API will return |
+| P2 Snowflake tuning (10M rows) | new card | todo | |
 | P3·01–P3·14 | new cards | todo | see phase3_steps.md |

@@ -32,6 +32,12 @@ sources:
         description: Ariba contracts, one document per file (JSON).
       - name: sql_goods_receipts
         description: Goods receipts from the mock SAP database, copied by watermark (Parquet).
+      - name: ariba_sourcing_events_json
+        description: "Ariba sourcing events with nested bids, one document per file (JSON object with a records array)."
+      - name: ariba_requests_json
+        description: "Ariba sourcing requests, one API page per row (JSON object with result and meta)."
+      - name: ariba_contract_approvals
+        description: Ariba contract approval steps (CSV ,).
 
   - name: audit
     description: Results written by dbt itself (macros/log_dq_results.sql), not by a loader.

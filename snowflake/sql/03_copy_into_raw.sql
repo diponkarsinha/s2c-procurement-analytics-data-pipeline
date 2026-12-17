@@ -69,3 +69,26 @@ from (select $1, metadata$filename, metadata$file_row_number, current_timestamp(
 file_format = (format_name = ff_json)
 pattern = '.*[.]json'
 on_error = abort_statement;
+
+-- Phase 2: Ariba sourcing events, request pages (files today, the mock API's pages later) and approvals.
+copy into ariba_sourcing_events_json
+from (select $1, metadata$filename, metadata$file_row_number, current_timestamp() from @stg_lake_raw/ariba_sourcing/events/)
+file_format = (format_name = ff_json)
+pattern = '.*[.]json'
+on_error = abort_statement;
+
+copy into ariba_requests_json
+from (select $1, metadata$filename, metadata$file_row_number, current_timestamp() from @stg_lake_raw/ariba_sourcing/requests/)
+file_format = (format_name = ff_json)
+pattern = '.*[.]json'
+on_error = abort_statement;
+
+copy into ariba_contract_approvals
+from (
+    select $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+           metadata$filename, metadata$file_row_number, current_timestamp()
+    from @stg_lake_raw/ariba_contracts/approvals/
+)
+file_format = (format_name = ff_csv_comma)
+pattern = '.*[.]csv'
+on_error = abort_statement;

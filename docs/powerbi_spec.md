@@ -181,3 +181,111 @@ compares it with the mart, one row per month × company code, status `OK` or `DI
 Run them all: `python scripts/kpi_checks.py --env dev`. It exits 1 on any `DIFF` and on an empty
 result. The report is accepted when a card in Power BI, filtered to one month and company code,
 shows the `mart_*` value of the matching check row.
+
+# Power BI spec, Phase 2 (pages 5 and 6)
+
+Same connection and role as Phase 1 (`REPORTER_<ENV>`), plus schema `MART_PHASE2`. All Phase 2 tables are Import.
+
+## 6. Semantic model additions
+
+| Table (MART_PHASE2) | Role | Grain | Key |
+|---|---|---|---|
+| `FCT_SOURCING_EVENTS` | fact | one sourcing event | `SOURCING_EVENT_ID` |
+| `FCT_BIDS` | fact | one bid (event × supplier × round) | `BID_KEY` |
+| `FCT_REQUESTS` | fact | one sourcing request | `REQUEST_ID` |
+| `FCT_APPROVALS` | fact | one approval step of a contract | `APPROVAL_ID` |
+
+| From (many) | To (one) | Active |
+|---|---|---|
+| `FCT_SOURCING_EVENTS[AWARD_MONTH]` | `DIM_DATE[DATE_DAY]` | yes (first day of the month) |
+| `FCT_SOURCING_EVENTS[CATEGORY_ID]` | `DIM_CATEGORY[CATEGORY_ID]` | yes |
+| `FCT_SOURCING_EVENTS[AWARDED_SUPPLIER_KEY]` | `DIM_SUPPLIER[SUPPLIER_KEY]` | yes |
+| `FCT_BIDS[SOURCING_EVENT_ID]` | `FCT_SOURCING_EVENTS[SOURCING_EVENT_ID]` | yes (event is the "one" side) |
+| `FCT_BIDS[SUPPLIER_KEY]` | `DIM_SUPPLIER[SUPPLIER_KEY]` | no (inactive; use `USERELATIONSHIP` for "bids by supplier", to avoid two paths to `DIM_SUPPLIER`) |
+| `FCT_REQUESTS[REQUEST_MONTH]` | `DIM_DATE[DATE_DAY]` | yes |
+| `FCT_REQUESTS[CATEGORY_ID]` | `DIM_CATEGORY[CATEGORY_ID]` | yes |
+| `FCT_APPROVALS[CONTRACT_ID]` | `DIM_CONTRACT[CONTRACT_ID]` | yes |
+
+`FCT_APPROVALS` has no date relationship: KPI 10 is reported by the month of the **final** approval. The measure works this out per contract; a column relationship would date each step on its own.
+
+## 7. Measures (DAX), Phase 2
+
+```dax
+-- KPI 04
+Awarded Events =
+CALCULATE ( COUNTROWS ( FCT_SOURCING_EVENTS ), FCT_SOURCING_EVENTS[IS_AWARDED] = TRUE () )
+
+Avg Sourcing Cycle Days =
+CALCULATE ( AVERAGE ( FCT_SOURCING_EVENTS[CYCLE_DAYS] ), FCT_SOURCING_EVENTS[IS_AWARDED] = TRUE () )
+
+Median Sourcing Cycle Days =
+CALCULATE ( MEDIAN ( FCT_SOURCING_EVENTS[CYCLE_DAYS] ), FCT_SOURCING_EVENTS[IS_AWARDED] = TRUE () )
+
+-- KPI 05
+Avg Bidders per Event =
+CALCULATE ( AVERAGE ( FCT_SOURCING_EVENTS[BIDDER_COUNT] ), FCT_SOURCING_EVENTS[IS_AWARDED] = TRUE () )
+
+Single Bid Events % =
+DIVIDE (
+    CALCULATE ( [Awarded Events], FCT_SOURCING_EVENTS[IS_SINGLE_BID] = TRUE () ),
+    [Awarded Events]
+)
+
+Sourcing Savings =
+CALCULATE ( SUM ( FCT_SOURCING_EVENTS[SAVINGS_AMOUNT] ), FCT_SOURCING_EVENTS[IS_AWARDED] = TRUE () )
+
+-- KPI 08
+Requests = COUNTROWS ( FCT_REQUESTS )
+
+Requests With PO =
+CALCULATE ( COUNTROWS ( FCT_REQUESTS ), NOT ISBLANK ( FCT_REQUESTS[FIRST_PO_DATE] ) )
+
+Request To PO Rate % = DIVIDE ( [Requests With PO], [Requests] )
+
+Avg Request To PO Days = AVERAGE ( FCT_REQUESTS[REQUEST_TO_PO_DAYS] )
+
+Median Request To PO Days = MEDIAN ( FCT_REQUESTS[REQUEST_TO_PO_DAYS] )
+
+Awarded Within SLA % =
+DIVIDE (
+    CALCULATE ( COUNTROWS ( FCT_REQUESTS ), FCT_REQUESTS[IS_AWARDED_WITHIN_SLA] = TRUE () ),
+    CALCULATE ( COUNTROWS ( FCT_REQUESTS ), NOT ISBLANK ( FCT_REQUESTS[AWARDED_AT] ) )
+)
+
+-- KPI 10: per contract, first to last Approved step, in days (hours / 24, as in dbt)
+Avg Approval Lead Days =
+AVERAGEX (
+    VALUES ( FCT_APPROVALS[CONTRACT_ID] ),
+    VAR firstAt = CALCULATE ( MIN ( FCT_APPROVALS[DECIDED_AT] ), FCT_APPROVALS[DECISION] = "Approved" )
+    VAR lastAt  = CALCULATE ( MAX ( FCT_APPROVALS[DECIDED_AT] ), FCT_APPROVALS[DECISION] = "Approved" )
+    RETURN IF ( NOT ISBLANK ( lastAt ), DATEDIFF ( firstAt, lastAt, HOUR ) / 24 )
+)
+
+Approved Contracts =
+CALCULATE ( DISTINCTCOUNT ( FCT_APPROVALS[CONTRACT_ID] ), FCT_APPROVALS[DECISION] = "Approved" )
+```
+
+## 8. Pages 5 and 6
+
+| Page | Visual | Fields |
+|---|---|---|
+| 5 Sourcing (KPI 04, 05) | cards | `Awarded Events`, `Avg Sourcing Cycle Days`, `Avg Bidders per Event`, `Single Bid Events %`, `Sourcing Savings` |
+| | line chart | axis `DIM_DATE[YEAR_MONTH]`; values `Avg Sourcing Cycle Days`, `Median Sourcing Cycle Days` |
+| | bar chart | axis `DIM_CATEGORY[LEVEL1_CATEGORY_NAME]`; values `Avg Bidders per Event`, `Single Bid Events %` |
+| | table | `FCT_SOURCING_EVENTS[EVENT_TITLE]`, `EVENT_TYPE`, `BIDDER_COUNT`, `ROUND_COUNT`, `CYCLE_DAYS`, `SAVINGS_PCT`; filter `IS_SINGLE_BID = TRUE` (the events to challenge) |
+| 6 Contract process (KPI 08, 10) | cards | `Requests`, `Request To PO Rate %`, `Avg Request To PO Days`, `Awarded Within SLA %`, `Avg Approval Lead Days` |
+| | column chart | axis `DIM_DATE[YEAR_MONTH]` (request month); values `Requests`, `Requests With PO` |
+| | bar chart | axis `FCT_REQUESTS[BUSINESS_UNIT]`; value `Avg Request To PO Days` |
+| | table | `DIM_CONTRACT[CONTRACT_TITLE]`, `Approved Contracts`, `Avg Approval Lead Days` (sorted by lead days) |
+| | slicer | `DIM_CATEGORY[LEVEL1_CATEGORY_NAME]` |
+
+## 9. Proving the Phase 2 numbers
+
+| KPI | Check query (from RAW JSON / CSV, not from dbt) |
+|---|---|
+| 04 Sourcing cycle time | `sql/checks/kpi_04_sourcing_cycle_time.sql` |
+| 05 Competition | `sql/checks/kpi_05_competition.sql` |
+| 08 Request-to-PO | `sql/checks/kpi_08_request_to_po.sql` |
+| 10 Approval lead time | `sql/checks/kpi_10_approval_lead_time.sql` |
+
+`python scripts/kpi_checks.py --env dev` runs all eight checks (Phases 1 and 2).

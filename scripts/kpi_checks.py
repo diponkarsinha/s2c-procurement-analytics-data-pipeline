@@ -1,4 +1,4 @@
-"""Prove the Phase 1 KPIs without Power BI: run every query in sql/checks/ and compare.
+"""Prove the KPIs (Phase 1 and 2) without Power BI: run every query in sql/checks/ and compare.
 
 Each check recomputes one KPI from STAGING by a separate route and returns one row per
 month x company code with a status column (OK or DIFF). This script fails (exit 1) when
@@ -9,7 +9,7 @@ Usage:
   python scripts/kpi_checks.py --env dev --only kpi_11   # one check
   python scripts/kpi_checks.py --env dev --dry-run       # list the checks only
 
-Login: key-pair as SVC_DBT with TRANSFORMER_<ENV> (it reads STAGING and MART_PHASE1).
+Login: key-pair as SVC_DBT with TRANSFORMER_<ENV> (it reads RAW, STAGING and the marts).
 Env: SNOWFLAKE_ACCOUNT, SNOWFLAKE_DBT_KEY_FILE (default ~/.snowflake/svc_dbt.p8).
 """
 
@@ -38,8 +38,8 @@ def verdict(name: str, checked: int, diffs: int) -> tuple[bool, str]:
     if checked == 0:
         return False, f"{name}: FAIL, no rows (mart or staging empty)"
     if diffs:
-        return False, f"{name}: FAIL, {diffs} of {checked} month x company rows differ"
-    return True, f"{name}: OK, {checked} month x company rows match"
+        return False, f"{name}: FAIL, {diffs} of {checked} rows differ"
+    return True, f"{name}: OK, {checked} rows match"
 
 
 def connect(env: str):
