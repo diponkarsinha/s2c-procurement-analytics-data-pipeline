@@ -32,3 +32,10 @@ sources:
         description: Ariba contracts, one document per file (JSON).
       - name: sql_goods_receipts
         description: Goods receipts from the mock SAP database, copied by watermark (Parquet).
+
+  - name: audit
+    description: Results written by dbt itself (macros/log_dq_results.sql), not by a loader.
+    schema: audit
+    tables:
+      - name: dq_results
+        description: One row per data test per run; created by the on-run-start hook.

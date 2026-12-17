@@ -19,7 +19,11 @@ Phase 1 (KPI 01, 02, 03, 11):
 | 3 | Azure + Terraform base | done (dev applied; test/prod via CI) |
 | 4 | CI/CD: OIDC, environments, plan on PR, apply dev → test → prod | done |
 | 5 | Azure foundation: Key Vault (RBAC), Log Analytics, alert email, Data Lake (landing, raw, quarantine, archive) | done |
-| 6–10 | Ingestion, Snowflake, dbt, Airflow, Power BI | planned |
+| 6 | Sources + ingestion: contracts, AzCopy delivery, ADF checks → raw/ or quarantine/, SQL watermark copy | done |
+| 7 | Snowflake: roles, key-pair users, storage integration, RAW tables, COPY INTO | in review, waits for the one-time bootstrap |
+| 8 | dbt: staging, golden supplier, DQ with quarantine, KPIs 01/02/03/11 | in review |
+| 9 | Airflow: `s2c_daily` DAG with retries and alerts | in review |
+| 10 | Power BI spec + KPI check queries (`docs/powerbi_spec.md`, `sql/checks/`) | in progress |
 
 ## Build it yourself
 Follow the Build book in order: accounts → GitHub repo and codespace → dev container → Terraform → CI/CD → Azure → ingestion → Snowflake → dbt → Airflow → Power BI. Steps already built are marked done in the status table.
@@ -48,6 +52,7 @@ infra/bootstrap/     one-time scripts (state storage, identities)   Step 3 on
 infra/azure/         Terraform for Azure; envs/ = dev, test, prod   Step 3–5
 infra/snowflake/     Terraform for Snowflake (databases, roles, …)  Step 7
 snowflake/sql/       RAW tables, COPY INTO, personal data (SQL)     Step 7
+sql/checks/          one check query per KPI, run by scripts/kpi_checks.py  Step 10
 contracts/           data contracts, one per source table           Step 6
 adf/  build/         Data Factory pipelines and their CI export     Step 6
 profiling/           DuckDB profiling of the lake files             Step 6
