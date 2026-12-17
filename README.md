@@ -58,7 +58,7 @@ docs/                issues log, data profile, DQ rules, setup      Step 1 on
 ```
 
 ## Cost and clean-up
-Budget alert at 10 a month. Stop the codespace when idle. `terraform destroy` removes everything Terraform built; the state storage stays.
+Budget: 10 EUR a month (alerts at 50 %, 80 % and 100 %). Stop the codespace when idle. `terraform destroy` removes everything Terraform built; the state storage stays.
 
 ## Author
 Diponkar Sinha · github.com/diponkarsinha

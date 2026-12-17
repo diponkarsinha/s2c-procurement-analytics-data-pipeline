@@ -34,7 +34,7 @@ variable "subscription_guards" {
 variable "monthly_budget" {
   description = "Monthly subscription budget in the billing currency."
   type        = number
-  default     = 30
+  default     = 10
 }
 
 variable "budget_start" {
