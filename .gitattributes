@@ -1,1 +1,4 @@
 *.sql linguist-detectable=true
+# One-time admin scripts (GitHub board, state storage, identities) are not platform code.
+scripts/setup_board_*.sh linguist-vendored
+infra/bootstrap/*.sh linguist-vendored

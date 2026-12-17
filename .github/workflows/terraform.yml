@@ -43,6 +43,8 @@ jobs:
       - name: Validate
         run: terraform init -backend=false -input=false && terraform validate
       - name: Lint
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # avoids the anonymous rate limit when tflint downloads its plugin
         run: tflint --init && tflint --var-file=envs/dev.tfvars --var alert_email=lint@example.com --var admin_object_id=00000000-0000-0000-0000-000000000000
       - name: Plan dev, test and prod (no lock, nothing applied)
         run: |
