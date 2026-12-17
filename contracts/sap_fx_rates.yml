@@ -1,0 +1,12 @@
+table: sap_fx_rates
+owner: Treasury (monthly average, rate type M, 1 EUR = rate x currency)
+file: sap/fx_rates/**/*.xml
+format: xml
+record_path: Envelope/Cube[@time]/Cube
+freshness: daily
+key: [month, currency]
+columns:
+  - {name: month, type: date, format: "%Y-%m", required: true}
+  - {name: currency, type: string, required: true, allowed: [USD, GBP, CHF, CNY, INR]}
+  - {name: rate, type: decimal, required: true}
+  - {name: rateType, type: string, required: true, allowed: [M]}

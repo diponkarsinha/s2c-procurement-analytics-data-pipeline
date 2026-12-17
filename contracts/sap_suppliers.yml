@@ -1,0 +1,21 @@
+table: sap_suppliers
+owner: Master data team (SAP CREMAS IDoc)
+file: sap/suppliers/**/*.xml
+format: xml
+record_path: IDOC/E1LFA1M (bank fields from E1LFBKM, DOCNUM from EDI_DC40)
+freshness: daily
+key: [LIFNR]
+columns:
+  - {name: LIFNR, type: string, required: true}
+  - {name: NAME1, type: string, required: true}
+  - {name: LAND1, type: string, required: true, description: country (ISO 2)}
+  - {name: ORT01, type: string, description: city}
+  - {name: STCEG, type: string, required: true, description: VAT number; golden-record match key}
+  - {name: KTOKK, type: string, required: true, description: account group}
+  - {name: SPERR, type: string, allowed: ["", X], description: posting block}
+  - {name: ERDAT, type: date, format: "%Y%m%d", required: true}
+  - {name: UPDAT, type: date, format: "%Y%m%d", required: true}
+  - {name: BANKS, type: string, pii: true}
+  - {name: BANKL, type: string, pii: true}
+  - {name: IBAN, type: string, pii: true}
+  - {name: DOCNUM, type: string, required: true, description: IDoc number}

@@ -1,0 +1,22 @@
+table: sap_invoices
+owner: Accounts payable (SAP RSEG)
+file: sap/invoices/**/*.parquet
+format: parquet
+freshness: daily
+key: [BELNR, GJAHR, BUZEI]
+columns:
+  - {name: BELNR, type: string, required: true, description: invoice document}
+  - {name: GJAHR, type: integer, required: true, description: fiscal year}
+  - {name: BUZEI, type: integer, required: true, description: invoice line}
+  - {name: BLDAT, type: date, format: "%Y-%m-%d", required: true, description: document date}
+  - {name: BUDAT, type: date, format: "%Y-%m-%d", required: true, description: posting date}
+  - {name: CPUDT, type: date, format: "%Y-%m-%d", required: true, description: entry date}
+  - {name: LIFNR, type: string, required: true}
+  - {name: EBELN, type: string, description: PO number}
+  - {name: EBELP, type: string, description: PO line}
+  - {name: MENGE, type: decimal}
+  - {name: WRBTR, type: decimal, required: true, description: amount in document currency}
+  - {name: WAERS, type: string, required: true, allowed: [EUR, USD, GBP, CHF, CNY, INR]}
+  - {name: SHKZG, type: string, required: true, allowed: [S, H], description: "S debit (invoice), H credit (credit note)"}
+  - {name: XBLNR, type: string, description: supplier invoice reference}
+  - {name: STBLG, type: string, description: reversal document}

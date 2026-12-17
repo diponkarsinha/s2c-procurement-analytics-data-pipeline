@@ -1,0 +1,19 @@
+table: reference_categories
+owner: Procurement excellence
+file: reference/categories/**/*.csv
+format: csv
+delimiter: ","
+decimal: "."
+freshness: on change
+key: [category_id]
+columns:
+  - {name: category_id, type: string, required: true}
+  - {name: category_name, type: string, required: true}
+  - {name: parent_category_id, type: string}
+  - {name: level, type: integer, required: true, allowed: ["1", "2", "3"]}
+  - {name: unspsc_code, type: string}
+  - {name: sap_material_group, type: string}
+  - {name: is_active, type: string, required: true, allowed: [Y, N]}
+  - {name: valid_from, type: date, format: "%Y-%m-%d", required: true}
+  - {name: valid_to, type: date, format: "%Y-%m-%d", required: true}
+  - {name: updated_at, type: timestamp, required: true}
