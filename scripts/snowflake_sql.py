@@ -54,6 +54,20 @@ def statements(sql: str) -> list[str]:
     return [p for p in parts if code(p)]
 
 
+def keep_latest_load_sql(table: str) -> str:
+    """Delete older loads of a file, keeping the newest one per _file_name.
+
+    Snowflake's load history is keyed on file name + ETag. When ADF re-runs a day it rewrites the
+    same file in raw/ (new ETag), so COPY loads it again. Keeping only the latest load per file
+    makes RAW idempotent: one copy of every file, and a corrected re-delivery replaces the old one.
+    """
+    return (
+        f"delete from {table} t using ("
+        f"select _file_name, max(_loaded_at) as latest from {table} group by _file_name) x "
+        "where t._file_name = x._file_name and t._loaded_at < x.latest"
+    )
+
+
 def copy_target(stmt: str) -> str | None:
     m = re.match(r"(?:--[^\n]*\n|\s)*copy\s+into\s+([\w.]+)", stmt, re.IGNORECASE)
     return m.group(1) if m else None
@@ -116,7 +130,14 @@ def run(env: str, files: list[Path], dry_run: bool) -> int:
                     )
                 loaded = sum(r.get("rows_loaded") or 0 for r in files_loaded)
                 total_loaded += loaded
-                print(f"{target}: {len(files_loaded)} new file(s), {loaded} rows")
+                replaced = 0
+                if files_loaded:
+                    cur.execute(keep_latest_load_sql(target))
+                    replaced = cur.rowcount or 0
+                print(
+                    f"{target}: {len(files_loaded)} new file(s), {loaded} rows"
+                    + (f", {replaced} rows of older loads removed" if replaced else "")
+                )
     print(f"run {run_id}: {total_loaded} rows loaded in {database}")
     return 0
 

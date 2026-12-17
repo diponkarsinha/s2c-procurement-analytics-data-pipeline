@@ -3,7 +3,7 @@
 wait for _SUCCESS → ADF ingest (files) + ADF SQL watermark copy → COPY INTO RAW →
 dbt build (tests write AUDIT.DQ_RESULTS) → check DQ results → ADF archive.
 
-Idempotent end to end: ADF overwrites raw/, COPY INTO skips loaded files, dbt MERGEs by key,
+Idempotent end to end: ADF overwrites raw/, COPY INTO keeps only the newest load of each file, dbt MERGEs by key,
 the watermark only moves after a successful copy. Re-running a day is safe.
 """
 
