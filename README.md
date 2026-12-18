@@ -105,12 +105,15 @@ Prerequisites: an Azure subscription, a Snowflake account, GitHub Codespaces (th
    terraform init -backend-config=envs/backend.hcl -backend-config="key=azure-dev.tfstate"
    terraform plan -var-file=envs/dev.tfvars
    ```
-3. **Snowflake load**: `python scripts/snowflake_sql.py --env dev` (stage, RAW tables, COPY INTO; logged in `AUDIT.LOAD_LOG`).
-4. **dbt**: `cd dbt && dbt build --target dev` (models, tests, snapshots; DQ results stored).
-5. **Prove the KPIs**: `python scripts/kpi_checks.py --env dev` → one OK/FAIL line per KPI.
-6. **Airflow**: `cd airflow && docker compose up -d`, then `airflow dags test s2c_daily <date>`.
+3. **Snowflake account objects**: `infra/snowflake/` is planned on every pull request that touches it and,
+   after a merge, applied by the `snowflake-terraform` workflow (plan first, then prod approval). Its key is the
+   GitHub secret `SNOWFLAKE_TERRAFORM_PRIVATE_KEY`; the service users' public keys are the variable `SNOWFLAKE_PUBLIC_KEYS`.
+4. **Snowflake load**: `python scripts/snowflake_sql.py --env dev` (stage, RAW tables, COPY INTO; logged in `AUDIT.LOAD_LOG`).
+5. **dbt**: `cd dbt && dbt build --target dev` (models, tests, snapshots; DQ results stored).
+6. **Prove the KPIs**: `python scripts/kpi_checks.py --env dev` → one OK/FAIL line per KPI.
+7. **Airflow**: `cd airflow && docker compose up -d`, then `airflow dags test s2c_daily <date>`.
    Stop it after use: `docker compose down`.
-7. **Deliveries**: in the source repo, run the `daily_delivery` workflow (a date, a number of days, a scale).
+8. **Deliveries**: in the source repo, run the `daily_delivery` workflow (a date, a number of days, a scale).
 
 ## Tool versions (pinned)
 | Tool | Version | Where pinned |
@@ -131,7 +134,8 @@ Prerequisites: an Azure subscription, a Snowflake account, GitHub Codespaces (th
 ## Repo layout
 ```
 .devcontainer/       the dev container (Codespaces)
-.github/workflows/   terraform (plan on PR), terraform-apply (dev → test → prod), dbt, dbt-build, checks
+.github/workflows/   terraform (plan on PR), terraform-apply (plan, then apply dev → test → prod),
+                     snowflake-terraform, dbt, dbt-build, checks
 infra/bootstrap/     one-time scripts: state storage, GitHub OIDC identity, delivery identity
 infra/azure/         Terraform for Azure; envs/ = dev, test, prod
 infra/snowflake/     Terraform for Snowflake: databases, warehouse, roles, users, integrations
